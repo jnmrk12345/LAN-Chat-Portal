@@ -1,0 +1,307 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #05050f;
+  --color-obsidian: #080816;
+  --color-glass-bg: rgba(12, 12, 35, 0.45);
+  --color-glass-border: rgba(255, 255, 255, 0.08);
+  --color-text-primary: #ffffff;
+
+  --color-accent-teal-rgb: 0 245 200;
+  --color-accent-teal-hover-rgb: 0 204 171;
+  --color-cyber-purple-rgb: 122 0 255;
+  --color-cyber-blue-rgb: 0 212 255;
+  --color-neon-pink-rgb: 255 0 127;
+}
+
+:root.light {
+  --color-bg: #f8fafc;
+  --color-obsidian: #f1f5f9;
+  --color-glass-bg: rgba(255, 255, 255, 0.7);
+  --color-glass-border: rgba(0, 0, 0, 0.08);
+  --color-text-primary: #0f172a;
+
+  --color-accent-teal-rgb: 13 148 136;       /* Teal-600 */
+  --color-accent-teal-hover-rgb: 15 118 110;  /* Teal-700 */
+  --color-cyber-purple-rgb: 79 70 229;       /* Indigo-600 */
+  --color-cyber-blue-rgb: 2 132 199;         /* Sky-600 */
+  --color-neon-pink-rgb: 219 39 119;         /* Pink-600 */
+}
+
+/* Overrides for hardcoded text colors in Light Mode */
+:root.light .text-white {
+  color: #0f172a !important;
+}
+:root.light .text-white\/95, 
+:root.light .text-white\/90, 
+:root.light .text-white\/80 {
+  color: rgba(15, 23, 42, 0.9) !important;
+}
+:root.light .text-white\/70, 
+:root.light .text-white\/60, 
+:root.light .text-white\/50, 
+:root.light .text-white\/40 {
+  color: rgba(15, 23, 42, 0.6) !important;
+}
+:root.light .text-gray-300 {
+  color: #334155 !important;
+}
+:root.light .text-gray-400 {
+  color: #475569 !important;
+}
+:root.light .text-gray-500 {
+  color: #64748b !important;
+}
+:root.light .hover\:text-white:hover {
+  color: #0f172a !important;
+}
+
+/* Overrides for hardcoded background colors in Light Mode */
+:root.light .bg-white\/5, 
+:root.light .bg-white\/\[0\.05\], 
+:root.light .bg-white\/\[0\.04\], 
+:root.light .bg-white\/\[0\.03\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+:root.light .bg-white\/10, 
+:root.light .bg-white\/\[0\.1\] {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+:root.light .bg-white\/15 {
+  background-color: rgba(0, 0, 0, 0.12) !important;
+}
+:root.light .bg-white\/20 {
+  background-color: rgba(0, 0, 0, 0.16) !important;
+}
+:root.light .bg-black\/30, 
+:root.light .bg-black\/40, 
+:root.light .bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.15) !important;
+}
+:root.light .hover\:bg-white\/5:hover, 
+:root.light .hover\:bg-white\/10:hover, 
+:root.light .hover\:bg-white\/\[0\.05\]:hover, 
+:root.light .hover\:bg-white\/\[0\.03\]:hover, 
+:root.light .hover\:bg-white\/\[0\.04\]:hover, 
+:root.light .hover\:bg-white\/\[0\.1\]:hover {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Specific panel backgrounds in Light Mode */
+:root.light .bg-\[\#080816\]\/40 {
+  background-color: rgba(241, 245, 249, 0.6) !important;
+}
+:root.light .bg-\[\#0c0c24\]\/80, 
+:root.light .bg-\[\#0c0c23\]\/80 {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+}
+:root.light .bg-\[\#0c0c23\], 
+:root.light .bg-\[\#070714\] {
+  background-color: #ffffff !important;
+}
+:root.light .bg-\[\#0b0b1e\]\/30 {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+:root.light .bg-\[\#080816\]\/75 {
+  background-color: rgba(241, 245, 249, 0.8) !important;
+}
+:root.light .bg-\[\#080816\]\/30 {
+  background-color: rgba(241, 245, 249, 0.4) !important;
+}
+:root.light .bg-\[\#12122a\] {
+  background-color: #f1f5f9 !important;
+}
+:root.light .bg-\[\#0c0c24\] {
+  background-color: #ffffff !important;
+}
+
+/* Overrides for hardcoded border colors in Light Mode */
+:root.light .border-white\/10, 
+:root.light .border-white\/\[0\.08\] {
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+:root.light .border-white\/5 {
+  border-color: rgba(0, 0, 0, 0.04) !important;
+}
+:root.light .border-white\/15 {
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+:root.light .border-white\/20 {
+  border-color: rgba(0, 0, 0, 0.16) !important;
+}
+:root.light .hover\:border-white\/10:hover, 
+:root.light .hover\:border-white\/20:hover {
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Cyber Glow Grid override for light theme */
+:root.light body::before {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+                    gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px) !important;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px) !important;
+}
+:root.light body::after {
+  background: radial-gradient(circle, rgba(0, 245, 200, 0.03) 0%, transparent 70%) !important;
+}
+:root.light .bg-glow-orb {
+  background: radial-gradient(circle, rgba(122, 0, 255, 0.03) 0%, transparent 70%) !important;
+}
+
+/* Scrollbar override in Light Mode */
+:root.light .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1) !important;
+}
+:root.light .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 245, 200, 0.5) !important;
+}
+:root.light .custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Shadow overrides for Light Mode */
+:root.light .shadow-neon-teal {
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.15) !important;
+}
+:root.light .shadow-neon-purple {
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15) !important;
+}
+:root.light .shadow-neon-cyan {
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15) !important;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    @apply antialiased overflow-hidden font-sans h-full w-full relative;
+  }
+  
+  /* Cybertech Grid and Glow Orb background */
+  body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    background-size: 32px 32px;
+    z-index: -2;
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    left: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle, rgba(0, 245, 200, 0.05) 0%, transparent 70%);
+    z-index: -1;
+    pointer-events: none;
+    animation: float-glow 20s infinite alternate ease-in-out;
+  }
+}
+
+/* Secondary background glow orb */
+.bg-glow-orb {
+  position: absolute;
+  bottom: -20%;
+  right: -10%;
+  width: 60%;
+  height: 60%;
+  background: radial-gradient(circle, rgba(122, 0, 255, 0.08) 0%, transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+  animation: float-glow 25s infinite alternate-reverse ease-in-out;
+}
+
+@keyframes float-glow {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(5%, 10%) scale(1.15);
+  }
+}
+
+/* Custom Slim Cyber Scrollbar */
+@layer components {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 9999px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 9999px;
+    transition: all 0.2s ease;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 245, 200, 0.45);
+    box-shadow: 0 0 8px rgba(0, 245, 200, 0.5);
+  }
+}
+
+/* Pulse animation for green online status */
+@keyframes online-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(0, 245, 200, 0.6);
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.9;
+    box-shadow: 0 0 10px 3px rgba(0, 245, 200, 0.35);
+  }
+}
+
+.online-pulse {
+  animation: online-pulse 2.2s infinite ease-in-out;
+}
+
+/* Glassmorphism panel styles */
+.glass-panel {
+  @apply bg-glassBg border border-glassBorder backdrop-blur-xl shadow-2xl;
+}
+
+.glass-panel-hover {
+  @apply hover:bg-white/[0.04] hover:border-white/10 transition-all duration-300;
+}
+
+/* Shimmer load states */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.02) 25%,
+    rgba(255, 255, 255, 0.08) 37%,
+    rgba(255, 255, 255, 0.02) 63%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+/* Tech line indicator decoration */
+.tech-glow-line {
+  background: linear-gradient(90deg, transparent, #00f5c8, #7a00ff, transparent);
+  height: 1px;
+  width: 100%;
+}
