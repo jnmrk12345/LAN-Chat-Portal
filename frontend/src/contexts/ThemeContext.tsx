@@ -16,6 +16,17 @@ export interface BubbleTheme {
 
 export const BUBBLE_THEMES: BubbleTheme[] = [
   {
+    id: 'terminal-classic',
+    name: 'Terminal Classic',
+    emoji: '📟',
+    selfBg: 'rgba(16, 185, 129, 0.08)',
+    selfBorder: 'rgba(16, 185, 129, 0.35)',
+    selfHoverBg: 'rgba(16, 185, 129, 0.15)',
+    previewFrom: '#10b981',
+    previewTo: '#059669',
+    chatBgGradient: 'linear-gradient(to bottom, #030309, #05050f)',
+  },
+  {
     id: 'cyber-teal',
     name: 'Cyber Teal',
     emoji: '🌊',
@@ -157,7 +168,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [bubbleThemeId, setBubbleThemeId] = useState<string>(() => {
     const stored = localStorage.getItem('bubbleTheme');
     if (stored && BUBBLE_THEMES.find((t) => t.id === stored)) return stored;
-    return 'cyber-teal';
+    return 'terminal-classic';
   });
 
   const bubbleTheme = BUBBLE_THEMES.find((t) => t.id === bubbleThemeId) || BUBBLE_THEMES[0];

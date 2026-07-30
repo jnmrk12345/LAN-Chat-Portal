@@ -385,6 +385,82 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
     minute: '2-digit',
   });
 
+  if (bubbleTheme.id === 'terminal-classic') {
+    return (
+      <div className="w-full font-mono text-[11px] select-text flex flex-col space-y-0.5 py-1 px-3 border-l-2 border-emerald-500/20 hover:border-emerald-500/60 hover:bg-emerald-500/[0.02] transition-colors rounded-r group">
+        <div className="flex items-center gap-2 select-none text-[10px] text-emerald-600">
+          <span>[{timeStr}]</span>
+          <span className="font-bold text-emerald-500">{message.sender?.displayName || 'System'}</span>
+          {isSelf && <span className="text-emerald-700 font-bold">(you)</span>}
+          {onReact && (
+            <button
+              ref={triggerRef}
+              onClick={openPicker}
+              title="React"
+              className="opacity-0 group-hover:opacity-100 hover:text-emerald-400 p-0.5 rounded transition-all ml-auto"
+            >
+              <Smile size={10} />
+            </button>
+          )}
+        </div>
+        <div className="pl-4 text-emerald-400/90 whitespace-pre-wrap break-all leading-relaxed">
+          {message.messageType === 'text' && (
+            message.content.startsWith('[COMMAND:') ? (
+              <CommandResponse content={message.content} />
+            ) : (
+              renderMessageContent(message.content)
+            )
+          )}
+          {message.messageType === 'image' && message.file && (
+            <div className="mt-2 space-y-1 max-w-sm cursor-pointer" onClick={() => setIsPreviewOpen(true)}>
+              <img
+                src={filesAPI.getDownloadUrl(message.file.id)}
+                alt={message.file.name}
+                className="max-h-48 rounded border border-emerald-500/30 hover:border-emerald-500/80 transition-all opacity-80 hover:opacity-100"
+              />
+              <p className="text-[10px] text-emerald-600">File: {message.file.name} ({formatBytes(message.file.size)})</p>
+            </div>
+          )}
+          {message.messageType === 'file' && message.file && (
+            <div className="mt-2 flex items-center gap-3 max-w-sm bg-emerald-950/20 border border-emerald-500/20 p-2.5 rounded">
+              <File className="text-emerald-500 flex-shrink-0" size={16} />
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] font-bold text-emerald-400 truncate">{message.file.name}</p>
+                <p className="text-[9px] text-emerald-600">{formatBytes(message.file.size)}</p>
+              </div>
+              <button onClick={handleDownload} className="text-emerald-500 hover:text-emerald-300 p-1.5 rounded bg-emerald-500/10">
+                <Download size={12} />
+              </button>
+            </div>
+          )}
+        </div>
+        
+        {/* Reaction display row */}
+        {Object.keys(reactionGroups).length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1 pl-4">
+            {Object.entries(reactionGroups).map(([emoji, users]) => {
+              const isMine = users.some((u) => u.userId === currentUserId);
+              return (
+                <button
+                  key={emoji}
+                  onClick={() => onReact && onReact(message.id, emoji)}
+                  className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] select-none ${
+                    isMine
+                      ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300'
+                      : 'bg-white/5 border-white/10 text-emerald-600 hover:bg-white/10 hover:border-white/20'
+                  }`}
+                >
+                  <span>{emoji}</span>
+                  {users.length > 1 && <span className="font-semibold ml-0.5 text-[9px]">{users.length}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'} space-y-1`}>
       {/* Header Info */}

@@ -504,7 +504,9 @@ export const SystemAdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {loading ? (
+      {activeSubTab === 'network' ? (
+        <NetworkMonitorTab />
+      ) : loading ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
@@ -685,17 +687,7 @@ export const SystemAdminDashboard: React.FC = () => {
                   <MessageSquare size={15} />
                   Room / Channel Administration
                 </button>
-                <button
-                  onClick={() => { setActiveSubTab('network'); setSearchQuery(''); }}
-                  className={`px-5 py-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all ${
-                    activeSubTab === 'network'
-                      ? 'border-accentTeal text-accentTeal bg-accentTeal/[0.03]'
-                      : 'border-transparent text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <Network size={15} />
-                  Network Monitor
-                </button>
+
               </div>
               
               <div className="py-2.5 sm:py-0 pr-2">
@@ -710,10 +702,8 @@ export const SystemAdminDashboard: React.FC = () => {
             </div>
 
             {/* Tables Area */}
-            <div className={activeSubTab === 'network' ? 'p-6' : 'p-6 overflow-x-auto custom-scrollbar'}>
-              {activeSubTab === 'network' ? (
-                <NetworkMonitorTab />
-              ) : activeSubTab === 'users' ? (
+            <div className="p-6 overflow-x-auto custom-scrollbar">
+              {activeSubTab === 'users' ? (
                 /* Users Table */
                 <table className="w-full text-xs text-left text-slate-700 dark:text-white border-collapse">
                   <thead>

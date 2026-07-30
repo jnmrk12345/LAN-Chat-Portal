@@ -2,17 +2,22 @@
 
 A production-ready, real-time messaging platform for local area networks with video calling, file sharing, and an admin dashboard.
 
-## 🚀 Quick Start
+## 🚀 Quick Start (IIS Deployment)
 
+### Backend
 ```bash
-# Clone/navigate to the project directory
-cd lanchat
+cd backend
+npm install
+npm run build
+# Managed by IIS via iisnode (web.config)
+```
 
-# Start all services (postgres, backend, frontend)
-docker-compose up -d
-
-# Access the app at:
-http://localhost:3001
+### Frontend
+```bash
+cd frontend
+npm install
+npm run build
+# Serve the dist/ folder via IIS as a static site
 ```
 
 Default admin credentials:
@@ -26,10 +31,9 @@ Default admin credentials:
 
 ```
 lanchat/
-├── docker-compose.yml       # Orchestrates all services
 ├── .env                     # Environment variables
 ├── backend/                 # Node.js + Express + TypeScript
-│   ├── Dockerfile
+│   ├── web.config           # IIS / iisnode configuration
 │   ├── src/
 │   │   ├── index.ts         # Entry point, server setup
 │   │   ├── db.ts            # PostgreSQL pool + schema auto-init + admin seed
@@ -46,8 +50,7 @@ lanchat/
 │   │   └── socket/
 │   │       └── index.ts     # WebSocket: messaging, typing, online status, WebRTC signaling
 └── frontend/                # React + TypeScript + Vite + Tailwind CSS
-    ├── Dockerfile            # Multi-stage build → nginx
-    ├── nginx.conf            # Serves SPA + proxies /api and /socket.io
+    ├── server.js             # Express static server + proxy (for non-IIS environments)
     └── src/
         ├── App.tsx           # Routes with protected/admin guards
         ├── contexts/
@@ -127,16 +130,13 @@ lanchat/
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `POSTGRES_DB` | `lanchat` | Database name |
-| `POSTGRES_USER` | `lanchat_user` | Database user |
-| `POSTGRES_PASSWORD` | `lanchat_password` | Database password |
-| `DATABASE_URL` | `postgresql://lanchat_user:lanchat_password@postgres:5432/lanchat` | Full connection string |
+| `DATABASE_URL` | `postgresql://lanchat_user:lanchat_password@localhost:5432/lanchat` | Full connection string |
 | `JWT_SECRET` | `lanchat-jwt-secret-key-2024...` | Access token signing key |
 | `JWT_REFRESH_SECRET` | `lanchat-refresh-secret-key-2024...` | Refresh token signing key |
 | `JWT_EXPIRY` | `15m` | Access token lifetime |
 | `JWT_REFRESH_EXPIRY` | `7d` | Refresh token lifetime |
 | `PORT` | `5000` | Backend server port |
-| `UPLOAD_DIR` | `/app/uploads` | File upload directory (mounted as Docker volume) |
+| `UPLOAD_DIR` | `uploads` | File upload directory (relative to backend root) |
 | `ADMIN_USERNAME` | `admin` | Default admin username |
 | `ADMIN_EMAIL` | `admin@lanchat.local` | Default admin email |
 | `ADMIN_PASSWORD` | `123123qw` | Default admin password (hashed with bcrypt-12 on seed) |
@@ -207,7 +207,11 @@ npm run dev    # Vite dev server on port 3000 with proxy to backend:5000
 
 ### Production build
 ```bash
-docker-compose up -d --build
+# Backend
+cd backend && npm run build
+
+# Frontend
+cd frontend && npm run build
 ```
 
 ---

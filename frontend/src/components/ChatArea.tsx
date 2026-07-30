@@ -16,7 +16,7 @@ export const ChatArea: React.FC = () => {
   const rId = roomId ? parseInt(roomId, 10) : null;
 
   const { user } = useAuth();
-  const { socket, onlineUsers, typingUsers, emitCallRequest, setActiveCallRoomId, emitReaction } = useSocket();
+  const { socket, onlineUsers, typingUsers, emitCallRequest, setActiveCallRoomId, emitReaction, clientIP } = useSocket();
   const { bubbleTheme } = useTheme();
   const navigate = useNavigate();
 
@@ -30,6 +30,14 @@ export const ChatArea: React.FC = () => {
   const [showUploadZone, setShowUploadZone] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
+  const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
@@ -211,83 +219,47 @@ export const ChatArea: React.FC = () => {
   if (!rId) {
     const hours = new Date().getHours();
     const greeting = hours < 12 ? 'Good morning' : hours < 18 ? 'Good afternoon' : 'Good evening';
+    const isConnected = !!socket?.connected;
 
     return (
-      <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col p-6 lg:p-10 select-none">
-        <div className="absolute top-[-10%] right-[-10%] w-[35%] h-[35%] bg-gradient-radial from-accentTeal/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-[-10%] left-[-10%] w-[35%] h-[35%] bg-gradient-radial from-cyberPurple/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+      <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col justify-center items-center p-6 lg:p-10 select-none relative bg-[#04040d]">
+        {/* Glow Effects */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[55%] h-[55%] bg-gradient-radial from-accentTeal/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-        <div className="w-full max-w-5xl mx-auto space-y-6 relative z-10 text-center lg:text-left">
+        <div className="w-full max-w-2xl space-y-8 relative z-10 text-center flex flex-col items-center justify-center">
           {/* Header section with welcome statement */}
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accentTeal/10 border border-accentTeal/20 text-accentTeal text-xs font-mono uppercase tracking-wider">
+          <div className="space-y-3 flex flex-col items-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accentTeal/10 border border-accentTeal/20 text-accentTeal text-xs uppercase tracking-wider">
               <Sparkles size={12} className="animate-pulse" />
-              Terminal Status: Connected
+              Terminal Status: Active
             </div>
             <h2 className="text-3xl lg:text-4xl font-extrabold text-white leading-tight">
               {greeting}, <span className="bg-gradient-to-r from-accentTeal via-cyberBlue to-cyberPurple bg-clip-text text-transparent">{user?.displayName}</span>!
             </h2>
-            <p className="text-gray-400 text-sm max-w-xl">
+            <p className="text-gray-400 text-sm max-w-md mx-auto">
               Welcome to the local area network dashboard. Access real-time chat, instant file sharing, and office dining directly from your console.
             </p>
           </div>
 
-          {/* Cards Grid — 2x2 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-
-            {/* Chat Card */}
-            <div className="bg-white/[0.02] border border-white/5 hover:border-white/10 rounded-2xl p-5 transition-all hover:scale-[1.005] hover:bg-white/[0.04] space-y-3 flex flex-col justify-between">
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-accentTeal/10 border border-accentTeal/20 flex items-center justify-center text-accentTeal">
-                  <MessageSquare size={18} />
-                </div>
-                <h4 className="text-sm font-bold text-white">Direct &amp; Group Chat</h4>
-                <p className="text-xs text-gray-500 leading-relaxed">
-                  Start an encrypted message thread, share files, or launch video calls with coworkers on the network.
-                </p>
-              </div>
-              <p className="text-[10px] text-gray-400 font-mono italic">← Select a channel to start</p>
+          {/* Quick System Diagnostics */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+            <div className="bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
+              <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Network Socket</span>
+              <span className={`text-xs font-bold ${isConnected ? 'text-accentTeal' : 'text-rose-500'}`}>
+                {isConnected ? '✓ CONNECTED' : '✗ DISCONNECTED'}
+              </span>
             </div>
-
-            {/* Food Order Card */}
-            <div
-              className="bg-white/[0.02] border border-white/5 hover:border-white/10 rounded-2xl p-5 transition-all hover:scale-[1.005] hover:bg-white/[0.04] space-y-3 flex flex-col justify-between cursor-pointer"
-              onClick={() => navigate('/order')}
-            >
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-cyberPurple/10 border border-cyberPurple/20 flex items-center justify-center text-cyberPurple">
-                  <ShoppingCart size={18} />
-                </div>
-                <h4 className="text-sm font-bold text-white">Desk-Side Dining</h4>
-                <p className="text-xs text-gray-500 leading-relaxed">
-                  Order bubble tea, coffee &amp; snacks from CoCo, Zus, and Pickup Coffee directly to your workplace.
-                </p>
-              </div>
-              <div className="flex items-center gap-1 text-[10px] text-accentTeal font-bold uppercase tracking-wider">
-                Order Menu <ArrowRight size={10} />
-              </div>
+            <div className="bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
+              <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Workstation Address</span>
+              <span className="text-xs font-bold text-white">{clientIP}</span>
             </div>
-
-            {/* Theme Customizer Card */}
-            <div
-              className="bg-white/[0.02] border border-white/5 hover:border-white/10 rounded-2xl p-5 transition-all hover:scale-[1.005] hover:bg-white/[0.04] space-y-3 flex flex-col justify-between cursor-pointer"
-              onClick={() => setShowThemePicker(true)}
-            >
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-cyberBlue/10 border border-cyberBlue/20 flex items-center justify-center text-cyberBlue">
-                  <Palette size={18} />
-                </div>
-                <h4 className="text-sm font-bold text-white">Chat Themes</h4>
-                <p className="text-xs text-gray-500 leading-relaxed">
-                  Personalise your message bubble colours and chat interface with custom accent themes.
-                </p>
-              </div>
-              <div className="flex items-center gap-1 text-[10px] text-cyberBlue font-bold uppercase tracking-wider">
-                Customize Theme <ArrowRight size={10} />
-              </div>
+            <div className="bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
+              <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Session Clock</span>
+              <span className="text-xs font-bold text-white">{currentTime}</span>
             </div>
-
           </div>
+
+
 
           {/* Bottom padding */}
           <div className="h-4" />

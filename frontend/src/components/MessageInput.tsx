@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { Send, Smile, Paperclip } from 'lucide-react';
 import { User } from '../types';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface MessageInputProps {
   roomId: number;
@@ -24,6 +25,7 @@ const EMOJIS = [
 
 export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload, onMessageSent, members }) => {
   const { sendMessage, emitTyping } = useSocket();
+  const { bubbleTheme } = useTheme();
   const [content, setContent] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const emojiPickerRef = useRef<HTMLDivElement | null>(null);
@@ -213,33 +215,47 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
         type="button"
         onClick={onOpenUpload}
         title="Share files"
-        className="p-3 bg-white/[0.02] border border-white/5 rounded-xl text-gray-400 hover:text-accentTeal hover:border-accentTeal/30 transition-all flex-shrink-0"
+        className={`p-3 rounded-xl transition-all flex-shrink-0 ${
+          bubbleTheme.id === 'terminal-classic'
+            ? 'bg-transparent border border-emerald-500/20 text-emerald-600 hover:text-emerald-400 hover:border-emerald-500/50'
+            : 'bg-white/[0.02] border border-white/5 text-gray-400 hover:text-accentTeal hover:border-accentTeal/30'
+        }`}
       >
         <Paperclip size={16} />
       </button>
-
+ 
       {/* Emoji Button */}
       <div className="relative" ref={emojiPickerRef}>
         <button
           type="button"
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
           title="Insert emoji"
-          className={`p-3 bg-white/[0.02] border border-white/5 rounded-xl transition-all flex-shrink-0 ${
-            showEmojiPicker ? 'text-accentTeal border-accentTeal/30' : 'text-gray-400 hover:text-accentTeal'
+          className={`p-3 rounded-xl transition-all flex-shrink-0 ${
+            bubbleTheme.id === 'terminal-classic'
+              ? showEmojiPicker ? 'text-emerald-400 border border-emerald-500/50 bg-emerald-950/20' : 'bg-transparent border border-emerald-500/20 text-emerald-600 hover:text-emerald-400 hover:border-emerald-500/50'
+              : showEmojiPicker ? 'text-accentTeal border border-accentTeal/30 bg-white/[0.02]' : 'bg-white/[0.02] border border-white/5 text-gray-400 hover:text-accentTeal'
           }`}
         >
           <Smile size={16} />
         </button>
-
+ 
         {/* Custom Emoji Picker Popover */}
         {showEmojiPicker && (
-          <div className="absolute bottom-16 left-0 w-64 h-48 bg-[#0a0a1f]/95 backdrop-blur-xl border border-white/5 rounded-2xl shadow-neon-teal p-3 overflow-y-auto custom-scrollbar grid grid-cols-6 gap-2 z-30">
+          <div className={`absolute bottom-16 left-0 w-64 h-48 backdrop-blur-xl border rounded-2xl p-3 overflow-y-auto custom-scrollbar grid grid-cols-6 gap-2 z-30 ${
+            bubbleTheme.id === 'terminal-classic'
+              ? 'bg-[#030309]/95 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.15)]'
+              : 'bg-[#0a0a1f]/95 border-white/5 shadow-neon-teal'
+          }`}>
             {EMOJIS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => handleEmojiClick(emoji)}
-                className="text-xl p-1 hover:bg-white/[0.08] rounded-lg transition-colors flex items-center justify-center"
+                className={`text-xl p-1 rounded-lg transition-colors flex items-center justify-center ${
+                  bubbleTheme.id === 'terminal-classic'
+                    ? 'hover:bg-emerald-500/10'
+                    : 'hover:bg-white/[0.08]'
+                }`}
               >
                 {emoji}
               </button>
@@ -247,26 +263,41 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
           </div>
         )}
       </div>
-
+ 
+      {/* Terminal Prompt Prefix */}
+      {bubbleTheme.id === 'terminal-classic' && (
+        <span className="text-emerald-500 font-mono text-xs select-none mr-1 font-bold whitespace-nowrap">
+          guest@lanchat:~$
+        </span>
+      )}
+ 
       {/* Text Input */}
       <input
         ref={inputRef}
         type="text"
-        placeholder="Type a message..."
+        placeholder={bubbleTheme.id === 'terminal-classic' ? "enter message..." : "Type a message..."}
         value={content}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
-        className="flex-1 bg-white/[0.02] border border-white/5 rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-accentTeal/40 focus:ring-1 focus:ring-accentTeal/10 transition-all placeholder-gray-600 text-white"
+        className={`flex-1 px-4 py-3 text-xs focus:outline-none transition-all text-white ${
+          bubbleTheme.id === 'terminal-classic'
+            ? 'bg-transparent border border-emerald-500/20 focus:border-emerald-500/60 font-mono placeholder-emerald-800 text-emerald-400 rounded-lg'
+            : 'bg-white/[0.02] border border-white/5 rounded-xl focus:border-accentTeal/40 focus:ring-1 focus:ring-accentTeal/10 placeholder-gray-600'
+        }`}
       />
-
+ 
       {/* Send Button */}
       <button
         type="submit"
         disabled={!content.trim()}
         className={`p-3 rounded-xl flex-shrink-0 transition-all flex items-center justify-center ${
-          content.trim()
-            ? 'bg-accentTeal text-slate-900 shadow-neon-teal hover:bg-emerald-400 hover:scale-105'
-            : 'bg-white/[0.02] text-gray-600 border border-white/5 cursor-not-allowed'
+          bubbleTheme.id === 'terminal-classic'
+            ? content.trim()
+              ? 'bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 hover:scale-105'
+              : 'bg-transparent text-emerald-800 border border-emerald-500/20 cursor-not-allowed'
+            : content.trim()
+              ? 'bg-accentTeal text-slate-900 shadow-neon-teal hover:bg-emerald-400 hover:scale-105'
+              : 'bg-white/[0.02] text-gray-600 border border-white/5 cursor-not-allowed'
         }`}
       >
         <Send size={16} />

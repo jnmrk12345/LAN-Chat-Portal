@@ -39,7 +39,7 @@ export const Layout: React.FC = () => {
   const isAdminActive = currentPath === '/admin';
 
   return (
-    <div className="flex h-screen w-screen bg-darkBg bg-grid-pattern bg-grid-size overflow-hidden text-white font-sans relative">
+    <div className="flex h-screen w-screen bg-darkBg bg-grid-pattern bg-grid-size overflow-hidden text-white font-mono relative">
       <div className="bg-glow-orb" />
       {/* Mobile Hamburger Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white/5 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-4 z-40">
