@@ -104,6 +104,12 @@ export const authAPI = {
 export const usersAPI = {
   getAll: () => api.get('/users'),
   getById: (id: number) => api.get(`/users/${id}`),
+  updateProfile: (data: { displayName?: string; username?: string; email?: string }) =>
+    api.put('/users/profile', data),
+  uploadAvatar: (formData: FormData) =>
+    api.post('/users/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  changePassword: (data: { currentPassword: string; newPassword: string }) =>
+    api.put('/users/password', data),
 };
 
 export const roomsAPI = {

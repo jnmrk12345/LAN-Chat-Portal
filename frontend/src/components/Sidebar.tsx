@@ -4,9 +4,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { roomsAPI, usersAPI } from '../services/api';
 import { Room, User } from '../types';
-import { LogOut, Plus, Shield, Search, MessageSquare, Users, Circle, Sun, Moon, Terminal } from 'lucide-react';
+import { LogOut, Plus, Shield, Search, MessageSquare, Users, Sun, Moon, Terminal, Pencil } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import ConnectionTerminal from './ConnectionTerminal';
+import ProfileModal from './ProfileModal';
 
 interface SidebarProps {
   closeMobileSidebar?: () => void;
@@ -20,6 +21,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
   const location = useLocation();
 
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const terminalBtnRef = useRef<HTMLButtonElement>(null);
   const terminalPopupRef = useRef<HTMLDivElement>(null);
 
@@ -163,18 +165,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
     <div className="w-full h-full flex flex-col bg-[#080816]/75 backdrop-blur-xl border-r border-white/5 select-none relative">
       {/* Profile Header */}
       <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-        <div className="flex items-center gap-3">
+        <button
+          onClick={() => setIsProfileOpen(true)}
+          title="Edit Profile"
+          className="flex items-center gap-3 group rounded-xl p-1 hover:bg-white/[0.05] transition-all cursor-pointer"
+        >
           <div className="relative">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyberPurple via-cyberBlue to-accentTeal flex items-center justify-center font-extrabold text-sm text-white uppercase shadow-neon-teal">
-              {user?.displayName.substring(0, 2)}
+            <div className="w-10 h-10 rounded-full overflow-hidden ring-1 ring-white/10 group-hover:ring-accentTeal/40 transition-all shadow-neon-teal">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-tr from-cyberPurple via-cyberBlue to-accentTeal flex items-center justify-center font-extrabold text-sm text-white uppercase">
+                  {user?.displayName.substring(0, 2)}
+                </div>
+              )}
             </div>
             <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-accentTeal border-2 border-[#080816] online-pulse" />
           </div>
-          <div className="max-w-[120px] overflow-hidden">
-            <h4 className="font-bold text-sm truncate leading-tight text-white/95">{user?.displayName}</h4>
+          <div className="max-w-[110px] overflow-hidden text-left">
+            <h4 className="font-bold text-sm truncate leading-tight text-white/95 flex items-center gap-1">
+              {user?.displayName}
+              <Pencil size={10} className="text-gray-600 group-hover:text-accentTeal transition-colors flex-shrink-0" />
+            </h4>
             <span className="text-[10px] font-mono text-accentTeal tracking-wider uppercase">online</span>
           </div>
-        </div>
+        </button>
 
         <div className="flex items-center gap-1">
           <button
@@ -437,6 +452,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
           </div>
         )}
       </div>
+
+      {/* Profile Modal */}
+      <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </div>
   );
 };
