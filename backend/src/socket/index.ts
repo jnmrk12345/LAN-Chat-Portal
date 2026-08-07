@@ -11,6 +11,12 @@ export const onlineUsers = new Map<number, Set<string>>();
 // Key: userId (number), Value: client IP address (string)
 export const userIPs = new Map<number, string>();
 
+// Conference rooms: roomId -> Set of participant userIds
+export const conferenceRooms = new Map<number, Set<number>>();
+
+// Conference participant info: userId -> { displayName, avatarUrl }
+export const conferenceParticipantInfo = new Map<number, { displayName: string; avatarUrl: string | null; userId: number }>();
+
 // Helper to check if a user is online
 export function isUserOnline(userId: number): boolean {
   const sockets = onlineUsers.get(userId);
@@ -251,6 +257,10 @@ export function initSocket(io: Server) {
       });
     });
 
+    // =====================================================================
+    // LEGACY 1:1 CALL EVENTS (kept for backward compat, prefer conference-*)
+    // =====================================================================
+
     // Client->Server: "call-request"
     socket.on('call-request', async (data: { roomId: number; callType: 'audio' | 'video' }) => {
       const { roomId, callType } = data;
@@ -316,6 +326,175 @@ export function initSocket(io: Server) {
       });
     });
 
+    // =====================================================================
+    // MULTI-PARTY CONFERENCE CALL EVENTS
+    // =====================================================================
+
+    /**
+     * conference-join: A user joins (or starts) a conference in a room.
+     * Server adds them to the conference room registry and:
+     *  1. Sends back the current list of participants (so they can initiate offers to each)
+     *  2. Notifies existing participants that a new peer joined
+     *  3. Broadcasts to all room members so they see the active conference banner
+     */
+    socket.on('conference-join', async (data: { roomId: number; callType: 'audio' | 'video' }) => {
+      const { roomId, callType } = data;
+      console.log(`[Conference] User ${username} (${userId}) joining conference in room ${roomId}`);
+
+      try {
+        // Fetch user info for participant list
+        const userQuery = await pool.query(
+          'SELECT id, username, display_name as "displayName", avatar_url as "avatarUrl" FROM users WHERE id = $1',
+          [userId]
+        );
+        const userInfo = userQuery.rows[0];
+
+        // Register participant info
+        conferenceParticipantInfo.set(userId, {
+          userId,
+          displayName: userInfo.displayName || userInfo.username,
+          avatarUrl: userInfo.avatarUrl || null,
+        });
+
+        // Initialise conference room if not exists
+        if (!conferenceRooms.has(roomId)) {
+          conferenceRooms.set(roomId, new Set());
+        }
+
+        const participants = conferenceRooms.get(roomId)!;
+        const existingParticipants = Array.from(participants);
+
+        // Add this user
+        participants.add(userId);
+
+        // Build participant info list for client
+        const existingParticipantInfoList = existingParticipants.map((pid) =>
+          conferenceParticipantInfo.get(pid)
+        ).filter(Boolean);
+
+        // Send existing participants list to the joiner so they can initiate offers
+        socket.emit('conference-joined', {
+          roomId,
+          callType,
+          participants: existingParticipantInfoList,
+        });
+
+        // Notify existing participants that this user joined
+        existingParticipants.forEach((existingUserId) => {
+          const existingSockets = onlineUsers.get(existingUserId);
+          if (existingSockets) {
+            existingSockets.forEach((sid) => {
+              io.to(sid).emit('conference-peer-joined', {
+                roomId,
+                userId,
+                displayName: userInfo.displayName || userInfo.username,
+                avatarUrl: userInfo.avatarUrl || null,
+              });
+            });
+          }
+        });
+
+        // Broadcast conference-active to all room members (so they see a banner)
+        const allParticipantInfo = Array.from(participants).map((pid) =>
+          conferenceParticipantInfo.get(pid)
+        ).filter(Boolean);
+
+        io.to(`room_${roomId}`).emit('conference-active', {
+          roomId,
+          callType,
+          participants: allParticipantInfo,
+        });
+
+        // Get room info for incoming call notification to non-participants
+        const roomQuery = await pool.query('SELECT name FROM chat_rooms WHERE id = $1', [roomId]);
+        const roomName = roomQuery.rows[0]?.name || 'Group Chat';
+
+        // Notify non-participating room members about the ongoing conference
+        io.to(`room_${roomId}`).emit('conference-invite', {
+          roomId,
+          callType,
+          roomName,
+          initiator: {
+            userId,
+            displayName: userInfo.displayName || userInfo.username,
+            avatarUrl: userInfo.avatarUrl || null,
+          },
+          participantCount: participants.size,
+        });
+
+      } catch (err) {
+        console.error('Socket conference-join error:', err);
+      }
+    });
+
+    /**
+     * conference-leave: A user leaves the conference.
+     */
+    socket.on('conference-leave', (data: { roomId: number }) => {
+      const { roomId } = data;
+      console.log(`[Conference] User ${username} (${userId}) leaving conference in room ${roomId}`);
+
+      const participants = conferenceRooms.get(roomId);
+      if (participants) {
+        participants.delete(userId);
+
+        if (participants.size === 0) {
+          conferenceRooms.delete(roomId);
+          // Broadcast conference ended
+          io.to(`room_${roomId}`).emit('conference-ended', { roomId });
+        } else {
+          // Notify remaining participants
+          const allParticipantInfo = Array.from(participants).map((pid) =>
+            conferenceParticipantInfo.get(pid)
+          ).filter(Boolean);
+
+          io.to(`room_${roomId}`).emit('conference-peer-left', {
+            roomId,
+            userId,
+            participants: allParticipantInfo,
+          });
+
+          // Update active state for non-participants
+          io.to(`room_${roomId}`).emit('conference-active', {
+            roomId,
+            participants: allParticipantInfo,
+          });
+        }
+      }
+
+      conferenceParticipantInfo.delete(userId);
+    });
+
+    /**
+     * conference-signal: Relay WebRTC SDP offer/answer/ICE candidate between peers.
+     * data.to = target userId, data.from is inferred from socket auth.
+     */
+    socket.on('conference-signal', (data: { roomId: number; signal: any; to: number }) => {
+      const targetUserId = Number(data.to);
+      const targetSockets = onlineUsers.get(targetUserId);
+
+      if (targetSockets) {
+        targetSockets.forEach((socketId) => {
+          io.to(socketId).emit('conference-signal', {
+            roomId: data.roomId,
+            signal: data.signal,
+            from: userId,
+          });
+        });
+      }
+    });
+
+    /**
+     * conference-screen-share: Notify peers that a participant started/stopped screen sharing.
+     */
+    socket.on('conference-screen-share', (data: { roomId: number; isSharing: boolean }) => {
+      socket.to(`room_${data.roomId}`).emit('conference-screen-share', {
+        roomId: data.roomId,
+        userId,
+        isSharing: data.isSharing,
+      });
+    });
+
     // --- Order system socket events ---
 
     // Join user-specific room for targeted notifications
@@ -350,6 +529,34 @@ export function initSocket(io: Server) {
         if (userSockets.size === 0) {
           onlineUsers.delete(userId);
           userIPs.delete(userId);
+
+          // Auto-leave any conferences
+          conferenceRooms.forEach((participants, roomId) => {
+            if (participants.has(userId)) {
+              participants.delete(userId);
+              conferenceParticipantInfo.delete(userId);
+
+              if (participants.size === 0) {
+                conferenceRooms.delete(roomId);
+                io.to(`room_${roomId}`).emit('conference-ended', { roomId });
+              } else {
+                const allParticipantInfo = Array.from(participants).map((pid) =>
+                  conferenceParticipantInfo.get(pid)
+                ).filter(Boolean);
+
+                io.to(`room_${roomId}`).emit('conference-peer-left', {
+                  roomId,
+                  userId,
+                  participants: allParticipantInfo,
+                });
+                io.to(`room_${roomId}`).emit('conference-active', {
+                  roomId,
+                  participants: allParticipantInfo,
+                });
+              }
+            }
+          });
+
           // Set status offline only if no other tabs/sockets are open for this user
           try {
             await pool.query(

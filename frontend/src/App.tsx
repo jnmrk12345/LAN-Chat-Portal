@@ -14,6 +14,8 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import VideoCall from './components/VideoCall';
 import IncomingCall from './components/IncomingCall';
+import ConferenceCall from './components/ConferenceCall';
+import ConferenceInviteToast from './components/ConferenceInviteToast';
 import { OrderProvider } from './contexts/OrderContext';
 import OrderFood from './components/OrderFood';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -65,6 +67,8 @@ const CallOverlays: React.FC = () => {
     <>
       <IncomingCall />
       <VideoCall />
+      <ConferenceCall />
+      <ConferenceInviteToast />
     </>
   );
 };

@@ -10,10 +10,6 @@ export const IncomingCall: React.FC = () => {
   const { caller, roomId, callType, roomName } = incomingCall;
 
   const handleAccept = () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert("Calling is only supported in secure contexts (HTTPS or localhost) and requires camera/microphone access. If you are accessing this site via a LAN IP, please use localhost or configure HTTPS.");
-      return;
-    }
     console.log(`Accepting call in room ${roomId}`);
     emitCallResponse(roomId, true);
     setActiveCallRoomId(roomId);
@@ -37,9 +33,13 @@ export const IncomingCall: React.FC = () => {
 
         {/* Caller Avatar */}
         <div className="relative z-10 mb-4">
-          <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-accentTeal to-emerald-400 flex items-center justify-center font-bold text-slate-900 text-3xl shadow-xl uppercase">
-            {caller.displayName.substring(0, 2)}
-          </div>
+          {caller.avatarUrl ? (
+            <img src={caller.avatarUrl} alt="avatar" className="w-24 h-24 rounded-full object-cover shadow-xl border border-white/10" />
+          ) : (
+            <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-accentTeal to-emerald-400 flex items-center justify-center font-bold text-slate-900 text-3xl shadow-xl uppercase">
+              {caller.displayName.substring(0, 2)}
+            </div>
+          )}
           <div className="absolute -bottom-1 -right-1 p-2 bg-[#0a0a1a] rounded-full border border-white/10 text-accentTeal">
             {callType === 'video' ? <Video size={18} /> : <Phone size={18} />}
           </div>

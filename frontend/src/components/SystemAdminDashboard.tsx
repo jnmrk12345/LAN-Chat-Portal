@@ -5,10 +5,12 @@ import {
   Users, MessageSquare, Shield, Trash2, Activity, ArrowLeft,
   X, ChevronDown, File, Network, Server, Wifi, Globe, Database,
   Cpu, HardDrive, Clock, RefreshCw, Terminal, Radio, Info,
+  Edit3, Loader2, XCircle,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSocket } from '../contexts/SocketContext';
 import { useAuth } from '../contexts/AuthContext';
+import ConfirmDialog, { useConfirm } from './ConfirmDialog';
 
 // ── Network Monitor sub-component ──────────────────────────────────────────
 const AVATAR_COLORS = [
@@ -342,6 +344,16 @@ export const SystemAdminDashboard: React.FC = () => {
     location.state?.tab === 'network' ? 'network' : 'users'
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const { confirmState, askConfirm } = useConfirm();
+
+  // Edit user state details
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [editError, setEditError] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -365,83 +377,183 @@ export const SystemAdminDashboard: React.FC = () => {
     fetchData();
   }, []);
 
-  const handleDeleteUser = async (id: number) => {
-    if (!window.confirm('Are you sure you want to permanently delete this user? All their messages will be deleted or set to System.')) {
-      return;
+  // Sync activeSubTab whenever location.state changes (e.g. navigating here with { state: { tab: 'network' } })
+  useEffect(() => {
+    if (location.state?.tab === 'network') {
+      setActiveSubTab('network');
+    } else if (location.state?.tab === 'rooms') {
+      setActiveSubTab('rooms');
+    } else if (location.state?.tab === 'users') {
+      setActiveSubTab('users');
     }
-    setActionLoading(`user-${id}`);
-    try {
-      await adminAPI.deleteUser(id);
-      setUsersList((prev) => prev.filter((u) => u.id !== id));
-      const statsRes = await adminAPI.getStats();
-      setStats(statsRes.data);
-    } catch (err) {
-      console.error('Error deleting user:', err);
-      alert('Failed to delete user.');
-    } finally {
-      setActionLoading(null);
-    }
+  }, [location.state]);
+
+  const openUserEditor = (usr: User) => {
+    setEditingUser(usr);
+    setEditDisplayName(usr.displayName || '');
+    setEditUsername(usr.username || '');
+    setEditEmail(usr.email || '');
+    setEditPassword('');
+    setEditError('');
   };
 
-  const handleUpdateUserRole = async (userId: number, newRole: string) => {
-    setActionLoading(`role-${userId}`);
+  const handleSaveUserDetails = async () => {
+    if (!editingUser) return;
+    setEditError('');
+
+    if (!editDisplayName.trim()) {
+      setEditError('Display name cannot be empty.');
+      return;
+    }
+    if (editUsername.trim().length < 3) {
+      setEditError('Username must be at least 3 characters.');
+      return;
+    }
+    if (!/^[a-zA-Z0-9_]+$/.test(editUsername.trim())) {
+      setEditError('Username can only contain letters, numbers, and underscores.');
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(editEmail.trim())) {
+      setEditError('Please enter a valid email address.');
+      return;
+    }
+    if (editPassword && editPassword.length < 6) {
+      setEditError('Password must be at least 6 characters.');
+      return;
+    }
+
+    setSavingEdit(true);
     try {
-      const res = await adminAPI.updateUserRole(userId, newRole);
+      const payload: any = {
+        displayName: editDisplayName.trim(),
+        username: editUsername.trim(),
+        email: editEmail.trim(),
+      };
+      if (editPassword) {
+        payload.password = editPassword;
+      }
+
+      const res = await adminAPI.updateUserDetails(editingUser.id, payload);
+      
       setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === userId
-            ? { ...u, role: newRole, isAdmin: res.data.isAdmin ?? (newRole === 'admin') }
-            : u
-        )
+        prev.map((u) => (u.id === editingUser.id ? { ...u, ...res.data } : u))
       );
+      setEditingUser(null);
     } catch (err: any) {
-      console.error('Error updating user role:', err);
-      alert(err.response?.data?.error || 'Failed to update user role.');
+      console.error('Failed to update user details:', err);
+      setEditError(err.response?.data?.error || 'Failed to save changes.');
     } finally {
-      setActionLoading(null);
+      setSavingEdit(false);
     }
   };
 
-  const handleToggleAdminRole = async (usr: User) => {
-    if (usr.username === 'admin') {
-      alert('The primary administrator account role cannot be changed.');
-      return;
-    }
+  const handleDeleteUser = (id: number) => {
+    const usr = usersList.find((u) => u.id === id);
+    askConfirm({
+      title: 'Delete User Account',
+      message: `Permanently delete "${usr?.displayName || usr?.username || 'this user'}"? All their messages will be removed or reassigned to System. This cannot be undone.`,
+      confirmLabel: 'Delete User',
+      variant: 'danger',
+      onConfirm: async () => {
+        setActionLoading(`user-${id}`);
+        try {
+          await adminAPI.deleteUser(id);
+          setUsersList((prev) => prev.filter((u) => u.id !== id));
+          const statsRes = await adminAPI.getStats();
+          setStats(statsRes.data);
+        } catch (err) {
+          console.error('Error deleting user:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
+  };
+
+  const handleUpdateUserRole = (userId: number, newRole: string) => {
+    const usr = usersList.find((u) => u.id === userId);
+    const currentRole = usr?.role || (usr?.isAdmin ? 'admin' : 'user');
+    const isPromotingToAdmin = newRole === 'admin';
+    const message = isPromotingToAdmin
+      ? `Change role of "${usr?.displayName || usr?.username}" from "${currentRole}" to "admin"? The privileges will be given.`
+      : `Change role of "${usr?.displayName || usr?.username}" from "${currentRole}" to "${newRole}"?`;
+
+    askConfirm({
+      title: isPromotingToAdmin ? 'Grant Admin Privileges' : 'Change User Role',
+      message: message,
+      confirmLabel: isPromotingToAdmin ? 'Confirm & Grant' : 'Change Role',
+      variant: 'warning',
+      onConfirm: async () => {
+        setActionLoading(`role-${userId}`);
+        try {
+          const res = await adminAPI.updateUserRole(userId, newRole);
+          setUsersList((prev) =>
+            prev.map((u) =>
+              u.id === userId
+                ? { ...u, role: newRole, isAdmin: res.data.isAdmin ?? (newRole === 'admin') }
+                : u
+            )
+          );
+        } catch (err: any) {
+          console.error('Error updating user role:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
+  };
+
+  const handleToggleAdminRole = (usr: User) => {
+    if (usr.username === 'admin') return;
     const newRole = usr.isAdmin || usr.role === 'admin' ? 'user' : 'admin';
-    setActionLoading(`role-${usr.id}`);
-    try {
-      const res = await adminAPI.updateUserRole(usr.id, newRole);
-      const updatedIsAdmin = res.data.isAdmin ?? (newRole === 'admin');
-      const updatedRole = res.data.role || newRole;
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === usr.id ? { ...u, role: updatedRole, isAdmin: updatedIsAdmin } : u
-        )
-      );
-    } catch (err: any) {
-      console.error('Error toggling admin role:', err);
-      alert(err.response?.data?.error || 'Failed to update admin status.');
-    } finally {
-      setActionLoading(null);
-    }
+    const action = newRole === 'admin' ? 'Grant admin privileges to' : 'Revoke admin privileges from';
+    askConfirm({
+      title: newRole === 'admin' ? 'Grant Admin Access' : 'Revoke Admin Access',
+      message: `${action} "${usr.displayName || usr.username}"? This will ${newRole === 'admin' ? 'give them full administrative access to the system.' : 'remove their administrative access.'}`,
+      confirmLabel: newRole === 'admin' ? 'Grant Admin' : 'Revoke Admin',
+      variant: newRole === 'admin' ? 'warning' : 'danger',
+      onConfirm: async () => {
+        setActionLoading(`role-${usr.id}`);
+        try {
+          const res = await adminAPI.updateUserRole(usr.id, newRole);
+          const updatedIsAdmin = res.data.isAdmin ?? (newRole === 'admin');
+          const updatedRole = res.data.role || newRole;
+          setUsersList((prev) =>
+            prev.map((u) =>
+              u.id === usr.id ? { ...u, role: updatedRole, isAdmin: updatedIsAdmin } : u
+            )
+          );
+        } catch (err: any) {
+          console.error('Error toggling admin role:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
-  const handleDeleteRoom = async (id: number) => {
-    if (!window.confirm('Are you sure you want to permanently delete this chat room? All history and files inside will be wiped.')) {
-      return;
-    }
-    setActionLoading(`room-${id}`);
-    try {
-      await adminAPI.deleteRoom(id);
-      setRoomsList((prev) => prev.filter((r) => r.id !== id));
-      const statsRes = await adminAPI.getStats();
-      setStats(statsRes.data);
-    } catch (err) {
-      console.error('Error deleting room:', err);
-      alert('Failed to delete room.');
-    } finally {
-      setActionLoading(null);
-    }
+  const handleDeleteRoom = (id: number) => {
+    const rm = roomsList.find((r) => r.id === id);
+    askConfirm({
+      title: 'Delete Chat Room',
+      message: `Permanently delete the room "${rm?.name || 'this room'}"? All message history and shared files inside will be wiped. This cannot be undone.`,
+      confirmLabel: 'Delete Room',
+      variant: 'danger',
+      onConfirm: async () => {
+        setActionLoading(`room-${id}`);
+        try {
+          await adminAPI.deleteRoom(id);
+          setRoomsList((prev) => prev.filter((r) => r.id !== id));
+          const statsRes = await adminAPI.getStats();
+          setStats(statsRes.data);
+        } catch (err) {
+          console.error('Error deleting room:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
   const getSvgPathData = (data: { val: number }[], width: number, height: number, maxVal: number) => {
@@ -484,6 +596,8 @@ export const SystemAdminDashboard: React.FC = () => {
   );
 
   return (
+    <>
+    <ConfirmDialog {...confirmState} />
     <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 custom-scrollbar bg-darkBg text-slate-800 dark:text-white select-none">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-black/5 dark:border-white/10 pb-4">
@@ -495,11 +609,23 @@ export const SystemAdminDashboard: React.FC = () => {
             <ArrowLeft size={15} />
           </button>
           <div>
-            <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2 text-slate-800 dark:text-white">
-              <Shield className="text-accentTeal" size={24} />
-              System Admin Control Panel
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">Manage user access privileges, group rooms, and view server telemetries</p>
+            {activeSubTab === 'network' ? (
+              <>
+                <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2 text-slate-800 dark:text-white">
+                  <Network className="text-accentTeal" size={24} />
+                  Network Monitor
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">Real-time LAN traffic, connected clients, and network health telemetry</p>
+              </>
+            ) : (
+              <>
+                <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2 text-slate-800 dark:text-white">
+                  <Shield className="text-accentTeal" size={24} />
+                  System Admin Control Panel
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">Manage user access privileges, group rooms, and view server telemetries</p>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -710,23 +836,26 @@ export const SystemAdminDashboard: React.FC = () => {
                     <tr className="text-slate-400 dark:text-gray-400 border-b border-slate-100 dark:border-white/10 font-bold uppercase tracking-wider">
                       <th className="py-3 px-4">User</th>
                       <th className="py-3 px-4">Role</th>
-                      <th className="py-3 px-4">Admin Privilege</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                     {filteredUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-8 text-center text-slate-400 dark:text-gray-500">No users found.</td>
+                        <td colSpan={3} className="py-8 text-center text-slate-400 dark:text-gray-500">No users found.</td>
                       </tr>
                     ) : (
                       filteredUsers.map((usr) => (
                         <tr key={usr.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyberPurple/25 to-cyberBlue/15 border border-cyberBlue/20 flex items-center justify-center font-extrabold text-cyberBlue text-xs uppercase shadow-sm">
-                                {usr.displayName.substring(0, 2)}
-                              </div>
+                              {usr.avatarUrl ? (
+                                <img src={usr.avatarUrl} alt="avatar" className="w-9 h-9 rounded-xl object-cover border border-cyberBlue/20" />
+                              ) : (
+                                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyberPurple/25 to-cyberBlue/15 border border-cyberBlue/20 flex items-center justify-center font-extrabold text-cyberBlue text-xs uppercase shadow-sm">
+                                  {usr.displayName.substring(0, 2)}
+                                </div>
+                              )}
                               <div>
                                 <h5 className="font-bold text-slate-850 dark:text-white">{usr.displayName}</h5>
                                 <span className="text-[10px] text-slate-400 dark:text-gray-400 font-mono">@{usr.username} · {usr.email}</span>
@@ -758,33 +887,29 @@ export const SystemAdminDashboard: React.FC = () => {
                               <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none opacity-60 text-current" />
                             </div>
                           </td>
-                          <td className="py-3.5 px-4">
-                            <button
-                              onClick={() => handleToggleAdminRole(usr)}
-                              disabled={usr.username === 'admin' || actionLoading === `role-${usr.id}`}
-                              className={`px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase border transition-all flex items-center gap-1.5 ${
-                                usr.isAdmin || usr.role === 'admin'
-                                  ? 'bg-accentTeal/20 border-accentTeal/40 text-accentTeal hover:bg-accentTeal/30 shadow-sm shadow-accentTeal/5'
-                                  : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-400 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10'
-                              } ${usr.username === 'admin' ? 'cursor-not-allowed opacity-75' : ''}`}
-                            >
-                              <Shield size={12} className={usr.isAdmin || usr.role === 'admin' ? 'text-accentTeal' : 'text-slate-400'} />
-                              <span>{usr.isAdmin || usr.role === 'admin' ? 'Admin' : 'Make Admin'}</span>
-                            </button>
-                          </td>
                           <td className="py-3.5 px-4 text-right">
-                            <button
-                              onClick={() => handleDeleteUser(usr.id)}
-                              disabled={usr.isAdmin || usr.username === 'admin' || actionLoading === `user-${usr.id}`}
-                              title={usr.username === 'admin' ? 'Cannot delete primary admin account' : 'Delete User'}
-                              className={`p-2 rounded-xl transition-all ${
-                                usr.isAdmin || usr.username === 'admin'
-                                  ? 'text-slate-300 dark:text-gray-600 cursor-not-allowed opacity-40'
-                                  : 'text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-550/10'
-                              }`}
-                            >
-                              <Trash2 size={15} />
-                            </button>
+                            <div className="flex justify-end gap-1.5">
+                              <button
+                                onClick={() => openUserEditor(usr)}
+                                disabled={actionLoading !== null}
+                                title="Edit User Details & Reset Password"
+                                className="p-2 text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl transition-all"
+                              >
+                                <Edit3 size={15} />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteUser(usr.id)}
+                                disabled={usr.isAdmin || usr.username === 'admin' || actionLoading === `user-${usr.id}`}
+                                title={usr.username === 'admin' ? 'Cannot delete primary admin account' : 'Delete User'}
+                                className={`p-2 rounded-xl transition-all ${
+                                  usr.isAdmin || usr.username === 'admin'
+                                    ? 'text-slate-300 dark:text-gray-600 cursor-not-allowed opacity-40'
+                                    : 'text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-550/10'
+                                }`}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -857,7 +982,125 @@ export const SystemAdminDashboard: React.FC = () => {
           </div>
         </>
       )}
+      {/* Edit User Modal */}
+      {editingUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
+          style={{ background: 'rgba(4,4,18,0.85)', backdropFilter: 'blur(12px)' }}
+          onClick={() => setEditingUser(null)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl overflow-hidden shadow-2xl animate-confirm-slide"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'linear-gradient(145deg, rgba(14,14,35,0.98) 0%, rgba(8,8,22,0.99) 100%)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              boxShadow: '0 30px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.04)',
+            }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/[0.06]">
+              <div>
+                <h2 className="text-base font-bold text-white tracking-tight font-sans">Edit User Details</h2>
+                <p className="text-[11px] text-gray-500 mt-0.5 font-sans">Modify information or reset password for @{editingUser.username}</p>
+              </div>
+              <button
+                onClick={() => setEditingUser(null)}
+                className="w-8 h-8 flex items-center justify-center rounded-xl text-gray-500 hover:text-white hover:bg-white/[0.06] transition-all"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto custom-scrollbar">
+              {editError && (
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium border bg-red-500/[0.08] border-red-500/25 text-red-400 font-sans">
+                  <XCircle size={15} className="flex-shrink-0" />
+                  {editError}
+                </div>
+              )}
+
+              {/* Display Name */}
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 font-sans">
+                  Display Name
+                </label>
+                <input
+                  type="text"
+                  value={editDisplayName}
+                  onChange={(e) => setEditDisplayName(e.target.value)}
+                  placeholder="Display Name"
+                  className="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm placeholder-gray-600 focus:outline-none focus:border-accentTeal/50 focus:ring-1 focus:ring-accentTeal/20 transition-all font-sans"
+                />
+              </div>
+
+              {/* Username */}
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 font-sans">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  value={editUsername}
+                  onChange={(e) => setEditUsername(e.target.value)}
+                  placeholder="Username"
+                  className="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm placeholder-gray-600 focus:outline-none focus:border-accentTeal/50 focus:ring-1 focus:ring-accentTeal/20 transition-all font-sans"
+                />
+              </div>
+
+              {/* Email */}
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 font-sans">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="Email"
+                  className="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-white text-sm placeholder-gray-600 focus:outline-none focus:border-accentTeal/50 focus:ring-1 focus:ring-accentTeal/20 transition-all font-sans"
+                />
+              </div>
+
+              {/* Reset Password */}
+              <div>
+                <label className="block text-[11px] font-semibold text-amber-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 font-sans">
+                  Reset Password
+                </label>
+                <input
+                  type="text"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  placeholder="Enter new password to reset (min 6 chars)"
+                  className="w-full px-4 py-2.5 bg-white/[0.04] border border-amber-500/20 rounded-xl text-white text-sm placeholder-gray-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all font-sans"
+                />
+                <p className="text-[10px] text-gray-500 mt-1 font-sans">Leave blank if you do not wish to change the password.</p>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-white/[0.06] flex items-center justify-end gap-3 bg-white/[0.01]">
+              <button
+                onClick={() => setEditingUser(null)}
+                className="px-4 py-2 text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/[0.05] rounded-xl transition-all font-sans"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveUserDetails}
+                disabled={savingEdit}
+                className="flex items-center gap-2 px-5 py-2 bg-accentTeal/[0.12] hover:bg-accentTeal/[0.2] border border-accentTeal/30 hover:border-accentTeal/50 text-accentTeal rounded-xl text-sm font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(0,245,200,0.08)] font-sans"
+              >
+                {savingEdit ? <Loader2 className="animate-spin" size={14} /> : null}
+                {savingEdit ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+    </>
   );
 };
 

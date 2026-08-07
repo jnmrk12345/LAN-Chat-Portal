@@ -9,14 +9,16 @@ import MessageInput from './MessageInput';
 import FileUpload from './FileUpload';
 import ChatThemePicker from './ChatThemePicker';
 import { useTheme } from '../contexts/ThemeContext';
-import { Phone, Video, Loader2, ArrowDown, MessageSquare, ShoppingCart, Shield, Sparkles, ArrowRight, Palette, Network, Activity } from 'lucide-react';
+import { Phone, Video, Loader2, ArrowDown, MessageSquare, ShoppingCart, Shield, Sparkles, ArrowRight, Palette, Network, Activity, Users } from 'lucide-react';
 
 export const ChatArea: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
   const rId = roomId ? parseInt(roomId, 10) : null;
 
   const { user } = useAuth();
-  const { socket, onlineUsers, typingUsers, emitCallRequest, setActiveCallRoomId, emitReaction, clientIP } = useSocket();
+  const { socket, onlineUsers, typingUsers, emitCallRequest, setActiveCallRoomId, emitReaction, clientIP, updatedProfiles,
+    activeConferences, activeConferenceRoomId, setActiveConferenceRoomId, setConferenceCallType,
+  } = useSocket();
   const { bubbleTheme } = useTheme();
   const navigate = useNavigate();
 
@@ -180,6 +182,20 @@ export const ChatArea: React.FC = () => {
     };
   }, [socket, rId, user]);
 
+  // Patch message sender info when profiles are updated in real-time
+  useEffect(() => {
+    const ids = Object.keys(updatedProfiles).map(Number);
+    if (ids.length === 0) return;
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (!msg.sender) return msg;
+        const patch = updatedProfiles[msg.sender.id];
+        if (!patch) return msg;
+        return { ...msg, sender: { ...msg.sender, ...patch } };
+      })
+    );
+  }, [updatedProfiles]);
+
   const scrollToBottom = (behavior: 'smooth' | 'auto' = 'smooth') => {
     if (listContainerRef.current) {
       listContainerRef.current.scrollTo({
@@ -216,13 +232,24 @@ export const ChatArea: React.FC = () => {
     setActiveCallRoomId(rId);
   };
 
+  const handleConferenceCall = (type: 'audio' | 'video') => {
+    if (!rId) return;
+    // If already in this conference, just show it
+    if (activeConferenceRoomId === rId) return;
+    setConferenceCallType(type);
+    setActiveConferenceRoomId(rId);
+  };
+
   if (!rId) {
     const hours = new Date().getHours();
     const greeting = hours < 12 ? 'Good morning' : hours < 18 ? 'Good afternoon' : 'Good evening';
     const isConnected = !!socket?.connected;
 
     return (
-      <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col justify-center items-center p-6 lg:p-10 select-none relative bg-[#04040d]">
+      <div
+        className="lc-welcome-bg flex-1 overflow-y-auto custom-scrollbar flex flex-col justify-center items-center p-6 lg:p-10 select-none relative"
+        style={{ background: 'var(--chat-bg)' }}
+      >
         {/* Glow Effects */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[55%] h-[55%] bg-gradient-radial from-accentTeal/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
@@ -243,17 +270,17 @@ export const ChatArea: React.FC = () => {
 
           {/* Quick System Diagnostics */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
-            <div className="bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
+            <div className="lc-stat-card bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
               <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Network Socket</span>
               <span className={`text-xs font-bold ${isConnected ? 'text-accentTeal' : 'text-rose-500'}`}>
                 {isConnected ? '✓ CONNECTED' : '✗ DISCONNECTED'}
               </span>
             </div>
-            <div className="bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
+            <div className="lc-stat-card bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
               <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Workstation Address</span>
               <span className="text-xs font-bold text-white">{clientIP}</span>
             </div>
-            <div className="bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
+            <div className="lc-stat-card bg-white/[0.01] border border-white/5 p-4 rounded-xl flex flex-col items-center justify-center gap-1 shadow-md">
               <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Session Clock</span>
               <span className="text-xs font-bold text-white">{currentTime}</span>
             </div>
@@ -291,16 +318,20 @@ export const ChatArea: React.FC = () => {
     <div
       className="flex-1 flex flex-col h-full overflow-hidden relative"
       style={{
-        background: bubbleTheme.chatBgGradient,
-        transition: 'background 0.6s ease',
+      background: bubbleTheme.chatBgGradient || 'var(--chat-bg)',
+      transition: 'background 0.6s ease',
       }}
     >
       {/* Room Header */}
       <div className="h-16 border-b border-white/5 px-6 flex items-center justify-between bg-glassBg backdrop-blur-xl z-10 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyberPurple via-cyberBlue to-accentTeal flex items-center justify-center font-extrabold text-white uppercase shadow-neon-teal">
-            {chatName?.substring(0, 2)}
-          </div>
+          {isDM && otherMember?.avatarUrl ? (
+            <img src={otherMember.avatarUrl} alt="avatar" className="w-10 h-10 rounded-full object-cover shadow-neon-teal border border-white/10" />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyberPurple via-cyberBlue to-accentTeal flex items-center justify-center font-extrabold text-white uppercase shadow-neon-teal">
+              {chatName?.substring(0, 2)}
+            </div>
+          )}
           <div>
             <h4 className="font-bold text-xs leading-tight text-white/95">{chatName}</h4>
             <span className={`text-[10px] font-mono tracking-wider uppercase ${chatSubtitle === 'online' ? 'text-accentTeal online-pulse' : 'text-gray-500'}`}>
@@ -309,21 +340,62 @@ export const ChatArea: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => handleCall('audio')}
-            title="Start Voice Call"
-            className="p-2.5 text-gray-400 hover:text-accentTeal hover:bg-white/[0.04] rounded-xl transition-all"
-          >
-            <Phone size={16} />
-          </button>
-          <button
-            onClick={() => handleCall('video')}
-            title="Start Video Call"
-            className="p-2.5 text-gray-400 hover:text-accentTeal hover:bg-white/[0.04] rounded-xl transition-all"
-          >
-            <Video size={16} />
-          </button>
+        <div className="flex items-center gap-1">
+          {/* 1:1 Call buttons (for DMs) */}
+          {isDM && (
+            <>
+              <button
+                onClick={() => handleCall('audio')}
+                title="Start Voice Call"
+                className="p-2.5 text-gray-400 hover:text-accentTeal hover:bg-white/[0.04] rounded-xl transition-all"
+              >
+                <Phone size={16} />
+              </button>
+              <button
+                onClick={() => handleCall('video')}
+                title="Start Video Call"
+                className="p-2.5 text-gray-400 hover:text-accentTeal hover:bg-white/[0.04] rounded-xl transition-all"
+              >
+                <Video size={16} />
+              </button>
+            </>
+          )}
+
+          {/* Conference call buttons */}
+          {rId && (() => {
+            const conf = activeConferences[rId];
+            const isInThisConference = activeConferenceRoomId === rId;
+            return (
+              <>
+                {conf && !isInThisConference && (
+                  <button
+                    onClick={() => handleConferenceCall(conf.callType)}
+                    title={`Join Active Conference (${conf.participants.length} in call)`}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-accentTeal/10 hover:bg-accentTeal/20 text-accentTeal border border-accentTeal/20 rounded-xl text-xs font-semibold transition-all animate-pulse"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-accentTeal" />
+                    Join Call · {conf.participants.length}
+                  </button>
+                )}
+                {isInThisConference && (
+                  <span className="flex items-center gap-1.5 px-3 py-1.5 bg-accentTeal/10 text-accentTeal border border-accentTeal/20 rounded-xl text-xs font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accentTeal animate-pulse" />
+                    In Call
+                  </span>
+                )}
+                {!conf && !isInThisConference && (
+                  <button
+                    onClick={() => handleConferenceCall('video')}
+                    title="Start Group Conference Call"
+                    className="p-2.5 text-gray-400 hover:text-accentTeal hover:bg-white/[0.04] rounded-xl transition-all"
+                  >
+                    <Users size={16} />
+                  </button>
+                )}
+              </>
+            );
+          })()}
+
           <button
             onClick={() => setShowThemePicker((v) => !v)}
             title="Chat Bubble Theme"
@@ -349,7 +421,7 @@ export const ChatArea: React.FC = () => {
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto px-6 py-4 space-y-4 custom-scrollbar relative"
         style={{
-          background: bubbleTheme.chatBgGradient,
+          background: bubbleTheme.chatBgGradient || 'var(--chat-bg)',
           transition: 'background 0.6s ease',
         }}
       >
@@ -434,7 +506,10 @@ export const ChatArea: React.FC = () => {
       )}
 
       {/* Footer Area with Input */}
-      <div className="border-t border-white/5 p-4 bg-[#080816]/75 backdrop-blur-xl flex-shrink-0 flex flex-col gap-1.5">
+      <div
+        className="border-t border-white/5 p-4 backdrop-blur-xl flex-shrink-0 flex flex-col gap-1.5"
+        style={{ background: 'var(--footer-bg)' }}
+      >
         {/* Typing indicator row */}
         <div className="h-4 pl-2 text-[10px] font-mono tracking-wide text-accentTeal italic select-none">
           {typingString}

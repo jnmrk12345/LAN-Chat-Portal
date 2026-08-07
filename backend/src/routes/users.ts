@@ -4,6 +4,7 @@ import { AuthenticatedRequest, authenticateJWT } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 import bcrypt from 'bcrypt';
 import path from 'path';
+import { Server } from 'socket.io';
 
 const router = Router();
 
@@ -109,6 +110,20 @@ router.put('/profile', authenticateJWT, async (req: AuthenticatedRequest, res: R
       values
     );
 
+    // Broadcast the profile update to all connected clients so they see the new name/avatar in real-time
+    const io: Server = req.app.get('io');
+    if (io) {
+      io.emit('user-profile-updated', {
+        id: result.rows[0].id,
+        username: result.rows[0].username,
+        displayName: result.rows[0].displayName,
+        avatarUrl: result.rows[0].avatarUrl,
+        email: result.rows[0].email,
+        isAdmin: result.rows[0].isAdmin,
+        role: result.rows[0].role,
+      });
+    }
+
     res.status(200).json(result.rows[0]);
   } catch (error) {
     console.error('Error updating profile:', error);
@@ -177,6 +192,20 @@ router.post('/avatar', authenticateJWT, upload.single('avatar'), async (req: Aut
        RETURNING id, username, email, display_name as "displayName", avatar_url as "avatarUrl", status, is_admin as "isAdmin", role`,
       [avatarUrl, currentUserId]
     );
+
+    // Broadcast avatar update to all connected clients
+    const io: Server = req.app.get('io');
+    if (io) {
+      io.emit('user-profile-updated', {
+        id: result.rows[0].id,
+        username: result.rows[0].username,
+        displayName: result.rows[0].displayName,
+        avatarUrl: result.rows[0].avatarUrl,
+        email: result.rows[0].email,
+        isAdmin: result.rows[0].isAdmin,
+        role: result.rows[0].role,
+      });
+    }
 
     res.status(200).json(result.rows[0]);
   } catch (error) {

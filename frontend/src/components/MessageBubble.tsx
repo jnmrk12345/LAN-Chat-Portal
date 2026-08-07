@@ -299,7 +299,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
   const [bubbleHovered, setBubbleHovered] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const { bubbleTheme } = useTheme();
+  const { bubbleTheme, theme } = useTheme();
 
   // Close picker when clicking outside
   useEffect(() => {
@@ -386,24 +386,31 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
   });
 
   if (bubbleTheme.id === 'terminal-classic') {
+    const isLight = theme === 'light';
     return (
-      <div className="w-full font-mono text-[11px] select-text flex flex-col space-y-0.5 py-1 px-3 border-l-2 border-emerald-500/20 hover:border-emerald-500/60 hover:bg-emerald-500/[0.02] transition-colors rounded-r group">
-        <div className="flex items-center gap-2 select-none text-[10px] text-emerald-600">
-          <span>[{timeStr}]</span>
-          <span className="font-bold text-emerald-500">{message.sender?.displayName || 'System'}</span>
-          {isSelf && <span className="text-emerald-700 font-bold">(you)</span>}
+      <div className={`w-full font-mono text-[11px] select-text flex flex-col space-y-0.5 py-1 px-3 border-l-2 transition-colors rounded-r group ${
+        isLight
+          ? 'border-emerald-600/30 hover:border-emerald-600/60 hover:bg-emerald-600/[0.04]'
+          : 'border-emerald-500/20 hover:border-emerald-500/60 hover:bg-emerald-500/[0.02]'
+      }`}>
+        <div className="flex items-center gap-2 select-none text-[10px]">
+          <span className={isLight ? 'text-emerald-700' : 'text-emerald-600'}>[{timeStr}]</span>
+          <span className={`font-bold ${isLight ? 'text-emerald-800' : 'text-emerald-500'}`}>{message.sender?.displayName || 'System'}</span>
+          {isSelf && <span className={`${isLight ? 'text-emerald-700' : 'text-emerald-700'} font-bold`}>(you)</span>}
           {onReact && (
             <button
               ref={triggerRef}
               onClick={openPicker}
               title="React"
-              className="opacity-0 group-hover:opacity-100 hover:text-emerald-400 p-0.5 rounded transition-all ml-auto"
+              className={`opacity-0 group-hover:opacity-100 p-0.5 rounded transition-all ml-auto ${
+                isLight ? 'text-emerald-700 hover:text-emerald-900' : 'hover:text-emerald-400'
+              }`}
             >
               <Smile size={10} />
             </button>
           )}
         </div>
-        <div className="pl-4 text-emerald-400/90 whitespace-pre-wrap break-all leading-relaxed">
+        <div className={`pl-4 whitespace-pre-wrap break-all leading-relaxed ${isLight ? 'text-emerald-900 font-medium' : 'text-emerald-400/90'}`}>
           {message.messageType === 'text' && (
             message.content.startsWith('[COMMAND:') ? (
               <CommandResponse content={message.content} />
@@ -416,19 +423,27 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
               <img
                 src={filesAPI.getDownloadUrl(message.file.id)}
                 alt={message.file.name}
-                className="max-h-48 rounded border border-emerald-500/30 hover:border-emerald-500/80 transition-all opacity-80 hover:opacity-100"
+                className={`max-h-48 rounded border transition-all ${
+                  isLight
+                    ? 'border-emerald-600/40 hover:border-emerald-600/80 opacity-90 hover:opacity-100'
+                    : 'border-emerald-500/30 hover:border-emerald-500/80 opacity-80 hover:opacity-100'
+                }`}
               />
-              <p className="text-[10px] text-emerald-600">File: {message.file.name} ({formatBytes(message.file.size)})</p>
+              <p className={`text-[10px] ${isLight ? 'text-emerald-700' : 'text-emerald-600'}`}>File: {message.file.name} ({formatBytes(message.file.size)})</p>
             </div>
           )}
           {message.messageType === 'file' && message.file && (
-            <div className="mt-2 flex items-center gap-3 max-w-sm bg-emerald-950/20 border border-emerald-500/20 p-2.5 rounded">
-              <File className="text-emerald-500 flex-shrink-0" size={16} />
+            <div className={`mt-2 flex items-center gap-3 max-w-sm p-2.5 rounded ${
+              isLight
+                ? 'bg-emerald-600/5 border border-emerald-600/20'
+                : 'bg-emerald-950/20 border border-emerald-500/20'
+            }`}>
+              <File className={isLight ? 'text-emerald-700 flex-shrink-0' : 'text-emerald-500 flex-shrink-0'} size={16} />
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-bold text-emerald-400 truncate">{message.file.name}</p>
-                <p className="text-[9px] text-emerald-600">{formatBytes(message.file.size)}</p>
+                <p className={`text-[11px] font-bold truncate ${isLight ? 'text-emerald-800' : 'text-emerald-400'}`}>{message.file.name}</p>
+                <p className={`text-[9px] ${isLight ? 'text-emerald-600' : 'text-emerald-655'}`}>{formatBytes(message.file.size)}</p>
               </div>
-              <button onClick={handleDownload} className="text-emerald-500 hover:text-emerald-300 p-1.5 rounded bg-emerald-500/10">
+              <button onClick={handleDownload} className={`p-1.5 rounded ${isLight ? 'text-emerald-700 hover:text-emerald-900 bg-emerald-600/10' : 'text-emerald-500 hover:text-emerald-300 bg-emerald-500/10'}`}>
                 <Download size={12} />
               </button>
             </div>
@@ -446,8 +461,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
                   onClick={() => onReact && onReact(message.id, emoji)}
                   className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] select-none ${
                     isMine
-                      ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300'
-                      : 'bg-white/5 border-white/10 text-emerald-600 hover:bg-white/10 hover:border-white/20'
+                      ? isLight
+                        ? 'bg-emerald-600/10 border-emerald-600/40 text-emerald-800 font-semibold'
+                        : 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300'
+                      : isLight
+                        ? 'bg-black/5 border-black/10 text-emerald-800 hover:bg-black/10'
+                        : 'bg-white/5 border-white/10 text-emerald-600 hover:bg-white/10 hover:border-white/20'
                   }`}
                 >
                   <span>{emoji}</span>
@@ -479,9 +498,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
       <div className={`flex items-end gap-1.5 max-w-[80%] md:max-w-[70%]`}>
         {/* Avatar (Left side of incoming message) */}
         {!isSelf && showHeader && (
-          <div className="w-8 h-8 rounded-full bg-accentTeal/10 flex items-center justify-center font-semibold text-xs text-accentTeal flex-shrink-0 select-none uppercase self-end">
-            {message.sender?.displayName.substring(0, 2) || 'SYS'}
-          </div>
+          message.sender?.avatarUrl ? (
+            <img src={message.sender.avatarUrl} alt="avatar" className="w-8 h-8 rounded-full object-cover flex-shrink-0 select-none self-end" />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-accentTeal/10 flex items-center justify-center font-semibold text-xs text-accentTeal flex-shrink-0 select-none uppercase self-end">
+              {message.sender?.displayName.substring(0, 2) || 'SYS'}
+            </div>
+          )
         )}
         {!isSelf && !showHeader && <div className="w-8 flex-shrink-0" />}
 
@@ -503,8 +526,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
           onMouseLeave={() => setBubbleHovered(false)}
           className={`px-4 py-2.5 rounded-2xl relative shadow-md transition-all ${
             isSelf
-              ? 'text-white rounded-tr-none'
-              : 'bg-white/10 border border-white/5 text-white rounded-tl-none hover:bg-white/15'
+              ? 'rounded-tr-none'
+              : 'lc-incoming-bubble rounded-tl-none'
           }`}
           style={
             isSelf
@@ -512,9 +535,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
                   backgroundColor: bubbleHovered ? bubbleTheme.selfHoverBg : bubbleTheme.selfBg,
                   border: `1px solid ${bubbleTheme.selfBorder}`,
                   boxShadow: `0 0 18px ${bubbleTheme.previewFrom}14`,
+                  color: 'var(--color-text-primary)',
                   transition: 'background-color 0.15s ease, box-shadow 0.15s ease',
                 }
-              : undefined
+              : {
+                  backgroundColor: 'var(--incoming-bubble-bg)',
+                  border: '1px solid var(--incoming-bubble-border)',
+                  color: 'var(--incoming-bubble-text)',
+                  transition: 'background-color 0.15s ease',
+                }
           }
         >
           {/* 1. Text Message */}
@@ -545,7 +574,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
 
           {/* 3. File Attachment Message */}
           {message.messageType === 'file' && message.file && (
-            <div className="flex items-center gap-3 min-w-[240px] max-w-sm bg-white/5 border border-white/10 p-3 rounded-xl hover:bg-white/10 transition-colors">
+            <div className="lc-file-card flex items-center gap-3 min-w-[240px] max-w-sm bg-white/5 border border-white/10 p-3 rounded-xl hover:bg-white/10 transition-colors">
               <div className="p-2 bg-white/5 rounded-lg flex-shrink-0">
                 {getFileIcon(message.file.mimeType)}
               </div>
@@ -592,7 +621,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
                 key={emoji}
                 title={tooltipNames}
                 onClick={() => onReact && onReact(message.id, emoji)}
-                className={`flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs border transition-all select-none ${
+                className={`lc-reaction-chip flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs border transition-all select-none ${
                   isMine
                     ? 'bg-accentTeal/25 border-accentTeal/50 text-white shadow-sm'
                     : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:border-white/20'
@@ -610,8 +639,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isSelf, s
       {showReactionPicker && pickerPos && (
         <div
           ref={pickerRef}
-          style={{ position: 'fixed', top: pickerPos.top, left: pickerPos.left, zIndex: 9999 }}
-          className="flex gap-1 bg-[#12122a]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-2"
+          className="lc-reaction-picker flex gap-1 backdrop-blur-xl rounded-2xl shadow-2xl p-2"
+          style={{
+            position: 'fixed',
+            top: pickerPos.top,
+            left: pickerPos.left,
+            zIndex: 9999,
+            background: 'var(--panel-bg)',
+            border: '1px solid var(--panel-border)',
+          }}
         >
           {REACTIONS.map(({ emoji, label }) => (
             <button

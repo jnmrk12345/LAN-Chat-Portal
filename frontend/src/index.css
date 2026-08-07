@@ -8,42 +8,102 @@
   --color-glass-bg: rgba(12, 12, 35, 0.45);
   --color-glass-border: rgba(255, 255, 255, 0.08);
   --color-text-primary: #ffffff;
+  --color-text-secondary: rgba(156, 163, 175, 1);   /* gray-400 */
+  --color-text-muted: rgba(107, 114, 128, 1);        /* gray-500 */
 
   --color-accent-teal-rgb: 0 245 200;
   --color-accent-teal-hover-rgb: 0 204 171;
   --color-cyber-purple-rgb: 122 0 255;
   --color-cyber-blue-rgb: 0 212 255;
   --color-neon-pink-rgb: 255 0 127;
+
+  /* Semantic panel / overlay tokens — used in inline styles */
+  --panel-bg:              rgba(8, 8, 22, 0.97);
+  --panel-bg-solid:        #0c0c23;
+  --panel-border:          rgba(255, 255, 255, 0.07);
+  --overlay-bg:            rgba(4, 4, 18, 0.82);
+  --overlay-backdrop:      blur(14px);
+  --modal-bg:              linear-gradient(145deg, rgba(14,14,35,0.99) 0%, rgba(8,8,22,0.99) 100%);
+  --modal-border:          rgba(255, 255, 255, 0.07);
+  --card-bg:               rgba(255, 255, 255, 0.03);
+  --card-border:           rgba(255, 255, 255, 0.06);
+  --input-bg:              rgba(255, 255, 255, 0.02);
+  --input-border:          rgba(255, 255, 255, 0.05);
+  --input-text:            #ffffff;
+  --input-placeholder:     rgba(107, 114, 128, 1);
+  --incoming-bubble-bg:    rgba(255, 255, 255, 0.10);
+  --incoming-bubble-text:  #ffffff;
+  --incoming-bubble-border: rgba(255, 255, 255, 0.05);
+  --chat-bg:               #04040d;
+  --footer-bg:             rgba(8, 8, 22, 0.75);
+  --sidebar-bg:            rgba(8, 8, 22, 0.75);
+  --nav-bg:                rgba(8, 8, 22, 0.40);
+  --nav-text:              rgba(156, 163, 175, 1);
+  --online-dot-border:     #080816;
+  --terminal-bg:           rgba(4, 4, 18, 0.97);
+  --terminal-border:       rgba(0, 245, 200, 0.18);
 }
 
 :root.light {
-  --color-bg: #f8fafc;
-  --color-obsidian: #f1f5f9;
-  --color-glass-bg: rgba(255, 255, 255, 0.7);
-  --color-glass-border: rgba(0, 0, 0, 0.08);
+  --color-bg: #f0f4f8;
+  --color-obsidian: #e2e8f0;
+  --color-glass-bg: rgba(255, 255, 255, 0.85);
+  --color-glass-border: rgba(0, 0, 0, 0.10);
   --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;              /* slate-600 */
+  --color-text-muted: #64748b;                  /* slate-500 */
 
-  --color-accent-teal-rgb: 13 148 136;       /* Teal-600 */
-  --color-accent-teal-hover-rgb: 15 118 110;  /* Teal-700 */
-  --color-cyber-purple-rgb: 79 70 229;       /* Indigo-600 */
-  --color-cyber-blue-rgb: 2 132 199;         /* Sky-600 */
-  --color-neon-pink-rgb: 219 39 119;         /* Pink-600 */
+  --color-accent-teal-rgb: 13 148 136;
+  --color-accent-teal-hover-rgb: 15 118 110;
+  --color-cyber-purple-rgb: 79 70 229;
+  --color-cyber-blue-rgb: 2 132 199;
+  --color-neon-pink-rgb: 219 39 119;
+
+  /* Semantic panel / overlay tokens — light equivalents */
+  --panel-bg:              rgba(255, 255, 255, 0.97);
+  --panel-bg-solid:        #ffffff;
+  --panel-border:          rgba(15, 23, 42, 0.10);
+  --overlay-bg:            rgba(15, 23, 42, 0.40);
+  --overlay-backdrop:      blur(14px);
+  --modal-bg:              linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  --modal-border:          rgba(15, 23, 42, 0.10);
+  --card-bg:               rgba(255, 255, 255, 0.80);
+  --card-border:           rgba(15, 23, 42, 0.09);
+  --input-bg:              rgba(15, 23, 42, 0.05);
+  --input-border:          rgba(15, 23, 42, 0.12);
+  --input-text:            #1e293b;
+  --input-placeholder:     #94a3b8;
+  --incoming-bubble-bg:    #ffffff;
+  --incoming-bubble-text:  #1e293b;
+  --incoming-bubble-border: rgba(15, 23, 42, 0.10);
+  --chat-bg:               #f0f4f8;
+  --footer-bg:             rgba(226, 232, 240, 0.90);
+  --sidebar-bg:            rgba(226, 232, 240, 0.90);
+  --nav-bg:                rgba(226, 232, 240, 0.85);
+  --nav-text:              #475569;
+  --online-dot-border:     #f0f4f8;
+  --terminal-bg:           rgba(255, 255, 255, 0.98);
+  --terminal-border:       rgba(13, 148, 136, 0.20);
 }
 
-/* Overrides for hardcoded text colors in Light Mode */
+/* ===================================================
+   LIGHT MODE OVERRIDES — Full contrast fix
+   =================================================== */
+
+/* --- Text color overrides --- */
 :root.light .text-white {
-  color: #0f172a !important;
+  color: #1e293b !important;
 }
-:root.light .text-white\/95, 
-:root.light .text-white\/90, 
+:root.light .text-white\/95,
+:root.light .text-white\/90,
 :root.light .text-white\/80 {
-  color: rgba(15, 23, 42, 0.9) !important;
+  color: rgba(15, 23, 42, 0.92) !important;
 }
-:root.light .text-white\/70, 
-:root.light .text-white\/60, 
-:root.light .text-white\/50, 
+:root.light .text-white\/70,
+:root.light .text-white\/60,
+:root.light .text-white\/50,
 :root.light .text-white\/40 {
-  color: rgba(15, 23, 42, 0.6) !important;
+  color: rgba(51, 65, 85, 0.75) !important;
 }
 :root.light .text-gray-300 {
   color: #334155 !important;
@@ -54,122 +114,265 @@
 :root.light .text-gray-500 {
   color: #64748b !important;
 }
+:root.light .text-gray-600 {
+  color: #475569 !important;
+}
 :root.light .hover\:text-white:hover {
   color: #0f172a !important;
 }
-
-/* Overrides for hardcoded background colors in Light Mode */
-:root.light .bg-white\/5, 
-:root.light .bg-white\/\[0\.05\], 
-:root.light .bg-white\/\[0\.04\], 
-:root.light .bg-white\/\[0\.03\] {
-  background-color: rgba(0, 0, 0, 0.04) !important;
+/* Font mono text in input placeholders */
+:root.light .placeholder-gray-500::placeholder,
+:root.light .placeholder-gray-600::placeholder {
+  color: #94a3b8 !important;
 }
-:root.light .bg-white\/10, 
+
+/* --- Background overrides for low-opacity white utilities --- */
+:root.light .bg-white\/\[0\.01\],
+:root.light .bg-white\/\[0\.02\],
+:root.light .bg-white\/\[0\.03\],
+:root.light .bg-white\/\[0\.04\],
+:root.light .bg-white\/\[0\.05\],
+:root.light .bg-white\/5 {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+}
+:root.light .bg-white\/10,
 :root.light .bg-white\/\[0\.1\] {
-  background-color: rgba(0, 0, 0, 0.08) !important;
+  background-color: rgba(15, 23, 42, 0.07) !important;
 }
 :root.light .bg-white\/15 {
-  background-color: rgba(0, 0, 0, 0.12) !important;
+  background-color: rgba(15, 23, 42, 0.10) !important;
 }
 :root.light .bg-white\/20 {
-  background-color: rgba(0, 0, 0, 0.16) !important;
+  background-color: rgba(15, 23, 42, 0.13) !important;
 }
-:root.light .bg-black\/30, 
-:root.light .bg-black\/40, 
+:root.light .bg-black\/30,
+:root.light .bg-black\/40,
 :root.light .bg-black\/60 {
-  background-color: rgba(0, 0, 0, 0.15) !important;
+  background-color: rgba(15, 23, 42, 0.12) !important;
 }
-:root.light .hover\:bg-white\/5:hover, 
-:root.light .hover\:bg-white\/10:hover, 
-:root.light .hover\:bg-white\/\[0\.05\]:hover, 
-:root.light .hover\:bg-white\/\[0\.03\]:hover, 
-:root.light .hover\:bg-white\/\[0\.04\]:hover, 
+:root.light .hover\:bg-white\/5:hover,
+:root.light .hover\:bg-white\/10:hover,
+:root.light .hover\:bg-white\/\[0\.05\]:hover,
+:root.light .hover\:bg-white\/\[0\.03\]:hover,
+:root.light .hover\:bg-white\/\[0\.04\]:hover,
 :root.light .hover\:bg-white\/\[0\.1\]:hover {
-  background-color: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
-/* Specific panel backgrounds in Light Mode */
+/* --- Specific panel backgrounds (hardcoded hex) --- */
+:root.light .bg-\[\#04040d\],
+:root.light .bg-\[\#05050f\] {
+  background-color: #f0f4f8 !important;
+}
 :root.light .bg-\[\#080816\]\/40 {
-  background-color: rgba(241, 245, 249, 0.6) !important;
+  background-color: rgba(226, 232, 240, 0.7) !important;
 }
-:root.light .bg-\[\#0c0c24\]\/80, 
+:root.light .bg-\[\#080816\]\/75 {
+  background-color: rgba(226, 232, 240, 0.90) !important;
+}
+:root.light .bg-\[\#080816\]\/30 {
+  background-color: rgba(226, 232, 240, 0.5) !important;
+}
+:root.light .bg-\[\#080816\] {
+  background-color: #e2e8f0 !important;
+}
+:root.light .bg-\[\#0c0c24\]\/80,
 :root.light .bg-\[\#0c0c23\]\/80 {
-  background-color: rgba(255, 255, 255, 0.8) !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
 }
-:root.light .bg-\[\#0c0c23\], 
-:root.light .bg-\[\#070714\] {
+:root.light .bg-\[\#0c0c23\],
+:root.light .bg-\[\#070714\],
+:root.light .bg-\[\#0c0c24\] {
   background-color: #ffffff !important;
 }
 :root.light .bg-\[\#0b0b1e\]\/30 {
-  background-color: rgba(0, 0, 0, 0.02) !important;
-}
-:root.light .bg-\[\#080816\]\/75 {
-  background-color: rgba(241, 245, 249, 0.8) !important;
-}
-:root.light .bg-\[\#080816\]\/30 {
-  background-color: rgba(241, 245, 249, 0.4) !important;
+  background-color: rgba(15, 23, 42, 0.03) !important;
 }
 :root.light .bg-\[\#12122a\] {
   background-color: #f1f5f9 !important;
 }
-:root.light .bg-\[\#0c0c24\] {
-  background-color: #ffffff !important;
+:root.light .bg-\[\#05050f\/60\],
+:root.light .bg-\[\#05050f\]\/60 {
+  background-color: rgba(226, 232, 240, 0.8) !important;
+}
+:root.light .bg-\[\#0a0a1f\]\/95,
+:root.light .bg-\[\#0a0a1f\] {
+  background-color: rgba(255, 255, 255, 0.98) !important;
 }
 
-/* Overrides for hardcoded border colors in Light Mode */
-:root.light .border-white\/10, 
+/* --- Border color overrides --- */
+:root.light .border-white\/10,
 :root.light .border-white\/\[0\.08\] {
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
 }
 :root.light .border-white\/5 {
-  border-color: rgba(0, 0, 0, 0.04) !important;
+  border-color: rgba(15, 23, 42, 0.07) !important;
 }
 :root.light .border-white\/15 {
-  border-color: rgba(0, 0, 0, 0.12) !important;
+  border-color: rgba(15, 23, 42, 0.13) !important;
 }
 :root.light .border-white\/20 {
-  border-color: rgba(0, 0, 0, 0.16) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
 }
-:root.light .hover\:border-white\/10:hover, 
+:root.light .hover\:border-white\/10:hover,
 :root.light .hover\:border-white\/20:hover {
-  border-color: rgba(0, 0, 0, 0.12) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
 }
 
-/* Cyber Glow Grid override for light theme */
+/* --- Input fields in light mode --- */
+:root.light input,
+:root.light textarea {
+  color: #1e293b !important;
+  caret-color: #0d9488 !important;
+}
+:root.light input::placeholder,
+:root.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* --- Incoming chat bubble (bg-white/10 text-white) fix --- */
+:root.light .lc-incoming-bubble {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  color: #1e293b !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08) !important;
+}
+:root.light .lc-incoming-bubble:hover {
+  background-color: #f8fafc !important;
+}
+
+/* --- Reaction picker dark bg override --- */
+:root.light .lc-reaction-picker {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14) !important;
+}
+
+/* --- Reaction chips --- */
+:root.light .lc-reaction-chip {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #334155 !important;
+}
+:root.light .lc-reaction-chip:hover {
+  background-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+/* --- Message input wrapper --- */
+:root.light .lc-msg-input {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #1e293b !important;
+}
+:root.light .lc-msg-input:focus {
+  border-color: rgba(13, 148, 136, 0.5) !important;
+}
+:root.light .lc-msg-input-btn {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  color: #64748b !important;
+}
+:root.light .lc-msg-input-btn:hover {
+  color: #0d9488 !important;
+  border-color: rgba(13, 148, 136, 0.30) !important;
+  background-color: rgba(13, 148, 136, 0.06) !important;
+}
+
+/* --- Emoji picker light override --- */
+:root.light .lc-emoji-picker {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
+}
+
+/* --- Mention dropdown light override --- */
+:root.light .lc-mention-dropdown {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+/* --- Welcome page hardcoded bg --- */
+:root.light .lc-welcome-bg {
+  background-color: #f0f4f8 !important;
+}
+
+/* --- Nav bar / header area --- */
+:root.light .lc-nav-header {
+  background-color: rgba(226, 232, 240, 0.85) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+:root.light .lc-nav-btn {
+  color: #475569 !important;
+}
+:root.light .lc-nav-btn:hover {
+  color: #1e293b !important;
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+/* --- Online presence dot border fix --- */
+:root.light .lc-online-dot {
+  border-color: #f0f4f8 !important;
+}
+
+/* --- Cyber Glow Grid override for light theme --- */
 :root.light body::before {
-  background-image: linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-                    gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px) !important;
-  background-image: linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px) !important;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px) !important;
 }
 :root.light body::after {
-  background: radial-gradient(circle, rgba(0, 245, 200, 0.03) 0%, transparent 70%) !important;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.04) 0%, transparent 70%) !important;
 }
 :root.light .bg-glow-orb {
-  background: radial-gradient(circle, rgba(122, 0, 255, 0.03) 0%, transparent 70%) !important;
+  background: radial-gradient(circle, rgba(79, 70, 229, 0.04) 0%, transparent 70%) !important;
 }
 
-/* Scrollbar override in Light Mode */
+/* --- Scrollbar in light mode --- */
 :root.light .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1) !important;
+  background: rgba(0, 0, 0, 0.14) !important;
 }
 :root.light .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 245, 200, 0.5) !important;
+  background: rgba(13, 148, 136, 0.5) !important;
 }
 :root.light .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.03) !important;
+  background: rgba(0, 0, 0, 0.04) !important;
 }
 
-/* Shadow overrides for Light Mode */
+/* --- Box shadow overrides for light mode --- */
 :root.light .shadow-neon-teal {
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.15) !important;
+  box-shadow: 0 2px 12px rgba(13, 148, 136, 0.18) !important;
 }
 :root.light .shadow-neon-purple {
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15) !important;
+  box-shadow: 0 2px 12px rgba(79, 70, 229, 0.18) !important;
 }
 :root.light .shadow-neon-cyan {
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15) !important;
+  box-shadow: 0 2px 12px rgba(2, 132, 199, 0.18) !important;
+}
+
+/* --- Sidebar search input --- */
+:root.light .lc-sidebar-search {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  color: #1e293b !important;
+}
+:root.light .lc-sidebar-search:focus {
+  border-color: rgba(13, 148, 136, 0.45) !important;
+}
+
+/* --- File attachment card in light --- */
+:root.light .lc-file-card {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+}
+:root.light .lc-file-card:hover {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+/* --- Stat cards on welcome page --- */
+:root.light .lc-stat-card {
+  background-color: rgba(255, 255, 255, 0.80) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
 }
 
 @layer base {

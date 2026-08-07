@@ -144,6 +144,7 @@ export const adminAPI = {
   deleteRoom: (id: number) => api.delete(`/admin/rooms/${id}`),
   updateUserRole: (id: number, role: string) => api.patch(`/admin/users/${id}/role`, { role }),
   toggleAdmin: (id: number) => api.patch(`/admin/users/${id}/toggle-admin`),
+  updateUserDetails: (id: number, data: { displayName?: string; username?: string; email?: string; password?: string }) => api.put(`/admin/users/${id}`, data),
 
   // Menu Customization (shops)
   createShop: (data: { name: string; slug?: string; logoEmoji?: string; brandColor: string }) => api.post('/admin/menu/shops', data),

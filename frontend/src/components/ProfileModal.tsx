@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usersAPI } from '../services/api';
+import ConfirmDialog, { useConfirm } from './ConfirmDialog';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
   // UI state
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState<AlertState>(null);
+  const { confirmState, askConfirm } = useConfirm();
 
   // Populate fields when modal opens
   useEffect(() => {
@@ -94,7 +96,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     setAlert(null);
 
     // Client-side validation
@@ -130,32 +132,50 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
       }
     }
 
-    setSaving(true);
-    try {
-      // Update profile details
-      const profileRes = await usersAPI.updateProfile({
-        displayName: displayName.trim(),
-        username: username.trim(),
-        email: email.trim(),
-      });
-      updateUser({ ...user, ...profileRes.data });
+    const changes: string[] = [];
+    if (displayName.trim() !== (user?.displayName || '')) changes.push('Display name');
+    if (username.trim() !== (user?.username || '')) changes.push('Username');
+    if (email.trim() !== (user?.email || '')) changes.push('Email');
+    if (showPasswordSection && currentPassword && newPassword) changes.push('Password');
 
-      // Update password if section is open and filled
-      if (showPasswordSection && currentPassword && newPassword) {
-        await usersAPI.changePassword({ currentPassword, newPassword });
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-        setShowPasswordSection(false);
-      }
+    const summary = changes.length > 0
+      ? `The following will be updated: ${changes.join(', ')}.`
+      : 'No changes were detected.';
 
-      setAlert({ type: 'success', message: 'Profile updated successfully!' });
-    } catch (err: any) {
-      const msg = err?.response?.data?.error || 'Failed to save changes. Please try again.';
-      setAlert({ type: 'error', message: msg });
-    } finally {
-      setSaving(false);
-    }
+    askConfirm({
+      title: 'Save Profile Changes',
+      message: summary + ' Do you want to proceed?',
+      confirmLabel: 'Save Changes',
+      variant: 'info',
+      onConfirm: async () => {
+        setSaving(true);
+        try {
+          // Update profile details
+          const profileRes = await usersAPI.updateProfile({
+            displayName: displayName.trim(),
+            username: username.trim(),
+            email: email.trim(),
+          });
+          updateUser({ ...user!, ...profileRes.data });
+
+          // Update password if section is open and filled
+          if (showPasswordSection && currentPassword && newPassword) {
+            await usersAPI.changePassword({ currentPassword, newPassword });
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            setShowPasswordSection(false);
+          }
+
+          setAlert({ type: 'success', message: 'Profile updated successfully!' });
+        } catch (err: any) {
+          const msg = err?.response?.data?.error || 'Failed to save changes. Please try again.';
+          setAlert({ type: 'error', message: msg });
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
   };
 
   const currentAvatarSrc = avatarPreview || user.avatarUrl || null;
@@ -163,6 +183,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <>
+      <ConfirmDialog {...confirmState} />
       {/* Backdrop */}
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-4"

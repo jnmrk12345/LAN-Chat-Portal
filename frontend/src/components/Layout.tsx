@@ -75,14 +75,14 @@ export const Layout: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex-1 h-full lg:pt-0 pt-16 relative overflow-hidden flex flex-col">
         {/* Tabbed Global Navigation Header */}
-        <div className="flex-shrink-0 h-14 border-b border-white/5 bg-[#080816]/40 backdrop-blur-xl flex items-center justify-between px-6 z-10">
+        <div className="lc-nav-header flex-shrink-0 h-14 border-b border-white/5 bg-[#080816]/40 backdrop-blur-xl flex items-center justify-between px-6 z-10">
           <div className="flex gap-2">
             <button
               onClick={() => navigate('/')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
                 isChatActive
                   ? 'bg-accentTeal/10 text-accentTeal border border-accentTeal/30 shadow-neon-teal'
-                  : 'text-gray-400 hover:text-white hover:bg-white/[0.03] border border-transparent'
+                  : 'lc-nav-btn text-gray-400 hover:text-white hover:bg-white/[0.03] border border-transparent'
               }`}
             >
               <MessageSquare size={14} />
@@ -95,7 +95,7 @@ export const Layout: React.FC = () => {
                 className={`flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
                   isAdminActive
                     ? 'bg-accentTeal/10 text-accentTeal border border-accentTeal/30 shadow-neon-teal'
-                    : 'text-gray-400 hover:text-white hover:bg-white/[0.03] border border-transparent'
+                    : 'lc-nav-btn text-gray-400 hover:text-white hover:bg-white/[0.03] border border-transparent'
                 }`}
               >
                 <Shield size={14} />
@@ -110,7 +110,7 @@ export const Layout: React.FC = () => {
               className={`flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
                 isOrderActive
                   ? 'bg-accentTeal/10 text-accentTeal border border-accentTeal/30 shadow-neon-teal'
-                  : 'text-gray-400 hover:text-white hover:bg-white/[0.03] border border-transparent'
+                  : 'lc-nav-btn text-gray-400 hover:text-white hover:bg-white/[0.03] border border-transparent'
               }`}
               id="nav-order-btn"
             >

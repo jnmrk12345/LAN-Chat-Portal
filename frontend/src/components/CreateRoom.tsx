@@ -183,9 +183,13 @@ export const CreateRoom: React.FC = () => {
                       className="flex items-center justify-between p-3 hover:bg-white/5 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-xs text-accentTeal uppercase">
-                          {user.displayName.substring(0, 2)}
-                        </div>
+                        {user.avatarUrl ? (
+                          <img src={user.avatarUrl} alt="avatar" className="w-8 h-8 rounded-full object-cover" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-xs text-accentTeal uppercase">
+                            {user.displayName.substring(0, 2)}
+                          </div>
+                        )}
                         <div>
                           <h6 className="text-xs font-semibold text-white">{user.displayName}</h6>
                           <span className="text-[10px] text-gray-500">@{user.username}</span>

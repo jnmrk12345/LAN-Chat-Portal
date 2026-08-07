@@ -9,6 +9,7 @@ async function run() {
   try {
     const res = await pool.query(
       `SELECT u.id, u.username, u.email, u.display_name as "displayName",
+              u.avatar_url as "avatarUrl",
               u.status, u.is_admin as "isAdmin",
               COALESCE(u.role, CASE WHEN u.is_admin THEN 'admin' ELSE 'user' END) as "role",
               u.created_at as "createdAt", u.last_seen as "lastSeen",

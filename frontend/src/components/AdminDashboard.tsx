@@ -7,6 +7,7 @@ import {
   CheckCircle, XCircle, Edit3, Store, Tag, DollarSign, FileImage, File,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import ConfirmDialog, { useConfirm } from './ConfirmDialog';
 
 export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export const AdminDashboard: React.FC = () => {
   const [expandedOrderDetails, setExpandedOrderDetails] = useState<Order | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [statusNote, setStatusNote] = useState<string>('');
+  const { confirmState, askConfirm } = useConfirm();
 
   // ── Menu Customizer State ──────────────────────────────────────
   const [menuShops, setMenuShops] = useState<any[]>([]);
@@ -172,26 +174,31 @@ export const AdminDashboard: React.FC = () => {
       }, 800);
     } catch (err) {
       console.error('Error saving item:', err);
-      alert('Failed to save changes.');
     } finally {
       setSavingItem(false);
     }
   };
 
-  const handleDeleteItem = async () => {
+  const handleDeleteItem = () => {
     if (!editingItem || !editingItem.id) return;
-    if (!window.confirm(`Are you sure you want to delete "${editingItem.name}"?`)) return;
-    setSavingItem(true);
-    try {
-      await api.delete(`/admin/menu/items/${editingItem.id}`);
-      await fetchMenuData();
-      setEditingItem(null);
-    } catch (err) {
-      console.error('Error deleting item:', err);
-      alert('Failed to delete menu item.');
-    } finally {
-      setSavingItem(false);
-    }
+    askConfirm({
+      title: 'Delete Menu Item',
+      message: `Permanently delete "${editingItem.name}"? This cannot be undone.`,
+      confirmLabel: 'Delete Item',
+      variant: 'danger',
+      onConfirm: async () => {
+        setSavingItem(true);
+        try {
+          await api.delete(`/admin/menu/items/${editingItem.id}`);
+          await fetchMenuData();
+          setEditingItem(null);
+        } catch (err) {
+          console.error('Error deleting item:', err);
+        } finally {
+          setSavingItem(false);
+        }
+      },
+    });
   };
 
   // ── Shop Banner Upload ─────────────────────────────────────────
@@ -268,19 +275,25 @@ export const AdminDashboard: React.FC = () => {
       fetchCustomizations();
     } catch (err) {
       console.error('Failed to save size:', err);
-      alert('Failed to save size.');
     }
   };
 
-  const handleDeleteSize = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this size?')) return;
-    try {
-      await adminAPI.deleteSize(id);
-      fetchCustomizations();
-    } catch (err) {
-      console.error('Failed to delete size:', err);
-      alert('Failed to delete size.');
-    }
+  const handleDeleteSize = (id: number) => {
+    const s = sizes.find((x) => x.id === id);
+    askConfirm({
+      title: 'Delete Size Option',
+      message: `Remove size "${s?.name || 'this size'}" from the menu?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminAPI.deleteSize(id);
+          fetchCustomizations();
+        } catch (err) {
+          console.error('Failed to delete size:', err);
+        }
+      },
+    });
   };
 
   // CRUD for Addons
@@ -295,19 +308,25 @@ export const AdminDashboard: React.FC = () => {
       fetchCustomizations();
     } catch (err) {
       console.error('Failed to save addon:', err);
-      alert('Failed to save addon.');
     }
   };
 
-  const handleDeleteAddon = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this addon?')) return;
-    try {
-      await adminAPI.deleteAddon(id);
-      fetchCustomizations();
-    } catch (err) {
-      console.error('Failed to delete addon:', err);
-      alert('Failed to delete addon.');
-    }
+  const handleDeleteAddon = (id: number) => {
+    const a = addons.find((x) => x.id === id);
+    askConfirm({
+      title: 'Delete Add-on',
+      message: `Remove add-on "${a?.name || 'this add-on'}" from the menu?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminAPI.deleteAddon(id);
+          fetchCustomizations();
+        } catch (err) {
+          console.error('Failed to delete addon:', err);
+        }
+      },
+    });
   };
 
   // CRUD for Sugar Levels
@@ -322,19 +341,25 @@ export const AdminDashboard: React.FC = () => {
       fetchCustomizations();
     } catch (err) {
       console.error('Failed to save sugar level:', err);
-      alert('Failed to save sugar level.');
     }
   };
 
-  const handleDeleteSugar = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this sugar level?')) return;
-    try {
-      await adminAPI.deleteSugarLevel(id);
-      fetchCustomizations();
-    } catch (err) {
-      console.error('Failed to delete sugar level:', err);
-      alert('Failed to delete sugar level.');
-    }
+  const handleDeleteSugar = (id: number) => {
+    const s = sugarLevels.find((x) => x.id === id);
+    askConfirm({
+      title: 'Delete Sugar Level',
+      message: `Remove sugar level "${s?.name || 'this option'}" from the menu?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminAPI.deleteSugarLevel(id);
+          fetchCustomizations();
+        } catch (err) {
+          console.error('Failed to delete sugar level:', err);
+        }
+      },
+    });
   };
 
   // CRUD for Ice Levels
@@ -349,19 +374,25 @@ export const AdminDashboard: React.FC = () => {
       fetchCustomizations();
     } catch (err) {
       console.error('Failed to save ice level:', err);
-      alert('Failed to save ice level.');
     }
   };
 
-  const handleDeleteIce = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this ice level?')) return;
-    try {
-      await adminAPI.deleteIceLevel(id);
-      fetchCustomizations();
-    } catch (err) {
-      console.error('Failed to delete ice level:', err);
-      alert('Failed to delete ice level.');
-    }
+  const handleDeleteIce = (id: number) => {
+    const ice = iceLevels.find((x) => x.id === id);
+    askConfirm({
+      title: 'Delete Ice Level',
+      message: `Remove ice level "${ice?.name || 'this option'}" from the menu?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminAPI.deleteIceLevel(id);
+          fetchCustomizations();
+        } catch (err) {
+          console.error('Failed to delete ice level:', err);
+        }
+      },
+    });
   };
 
   // CRUD for Shops
@@ -377,20 +408,26 @@ export const AdminDashboard: React.FC = () => {
       fetchMenuData();
     } catch (err) {
       console.error('Failed to save shop:', err);
-      alert('Failed to save shop.');
     }
   };
 
-  const handleDeleteShop = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this shop? All categories, menu items, and their images will be permanently deleted.')) return;
-    try {
-      await adminAPI.deleteShop(id);
-      setActiveMenuShopId(null);
-      fetchMenuData();
-    } catch (err) {
-      console.error('Failed to delete shop:', err);
-      alert('Failed to delete shop.');
-    }
+  const handleDeleteShop = (id: number) => {
+    const shop = menuShops.find((s) => s.id === id);
+    askConfirm({
+      title: 'Delete Shop',
+      message: `Permanently delete "${shop?.name || 'this shop'}"? All categories, menu items, and their images will be permanently removed. This cannot be undone.`,
+      confirmLabel: 'Delete Shop',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminAPI.deleteShop(id);
+          setActiveMenuShopId(null);
+          fetchMenuData();
+        } catch (err) {
+          console.error('Failed to delete shop:', err);
+        }
+      },
+    });
   };
 
   // CRUD for Categories
@@ -405,19 +442,25 @@ export const AdminDashboard: React.FC = () => {
       fetchMenuData();
     } catch (err) {
       console.error('Failed to save category:', err);
-      alert('Failed to save category.');
     }
   };
 
-  const handleDeleteCategory = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this category? All menu items inside it will be permanently deleted.')) return;
-    try {
-      await adminAPI.deleteCategory(id);
-      fetchMenuData();
-    } catch (err) {
-      console.error('Failed to delete category:', err);
-      alert('Failed to delete category.');
-    }
+  const handleDeleteCategory = (id: number) => {
+    const cat = menuShops.flatMap((s: any) => s.categories || []).find((c: any) => c.id === id);
+    askConfirm({
+      title: 'Delete Category',
+      message: `Permanently delete category "${cat?.name || 'this category'}"? All menu items inside it will be permanently removed.`,
+      confirmLabel: 'Delete Category',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await adminAPI.deleteCategory(id);
+          fetchMenuData();
+        } catch (err) {
+          console.error('Failed to delete category:', err);
+        }
+      },
+    });
   };
 
   // ── Image Key → URL helper ─────────────────────────────────────
@@ -428,85 +471,109 @@ export const AdminDashboard: React.FC = () => {
   };
 
 
-  const handleDeleteUser = async (id: number) => {
-    if (!window.confirm('Are you sure you want to permanently delete this user? All their messages will be deleted or set to System.')) {
-      return;
-    }
-    setActionLoading(`user-${id}`);
-    try {
-      await adminAPI.deleteUser(id);
-      setUsersList((prev) => prev.filter((u) => u.id !== id));
-      // Refetch stats to keep metrics accurate
-      const statsRes = await adminAPI.getStats();
-      setStats(statsRes.data);
-    } catch (err) {
-      console.error('Error deleting user:', err);
-      alert('Failed to delete user.');
-    } finally {
-      setActionLoading(null);
-    }
+  const handleDeleteUser = (id: number) => {
+    const usr = usersList.find((u) => u.id === id);
+    askConfirm({
+      title: 'Delete User Account',
+      message: `Permanently delete "${usr?.displayName || usr?.username || 'this user'}"? All their messages will be removed or reassigned to System. This cannot be undone.`,
+      confirmLabel: 'Delete User',
+      variant: 'danger',
+      onConfirm: async () => {
+        setActionLoading(`user-${id}`);
+        try {
+          await adminAPI.deleteUser(id);
+          setUsersList((prev) => prev.filter((u) => u.id !== id));
+          // Refetch stats to keep metrics accurate
+          const statsRes = await adminAPI.getStats();
+          setStats(statsRes.data);
+        } catch (err) {
+          console.error('Error deleting user:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
-  const handleUpdateUserRole = async (userId: number, newRole: string) => {
-    setActionLoading(`role-${userId}`);
-    try {
-      const res = await adminAPI.updateUserRole(userId, newRole);
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === userId
-            ? { ...u, role: newRole, isAdmin: res.data.isAdmin ?? (newRole === 'admin') }
-            : u
-        )
-      );
-    } catch (err: any) {
-      console.error('Error updating user role:', err);
-      alert(err.response?.data?.error || 'Failed to update user role.');
-    } finally {
-      setActionLoading(null);
-    }
+  const handleUpdateUserRole = (userId: number, newRole: string) => {
+    const usr = usersList.find((u) => u.id === userId);
+    const currentRole = usr?.role || (usr?.isAdmin ? 'admin' : 'user');
+    askConfirm({
+      title: 'Change User Role',
+      message: `Change role of "${usr?.displayName || usr?.username}" from "${currentRole}" to "${newRole}"?`,
+      confirmLabel: 'Change Role',
+      variant: 'warning',
+      onConfirm: async () => {
+        setActionLoading(`role-${userId}`);
+        try {
+          const res = await adminAPI.updateUserRole(userId, newRole);
+          setUsersList((prev) =>
+            prev.map((u) =>
+              u.id === userId
+                ? { ...u, role: newRole, isAdmin: res.data.isAdmin ?? (newRole === 'admin') }
+                : u
+            )
+          );
+        } catch (err: any) {
+          console.error('Error updating user role:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
-  const handleToggleAdminRole = async (usr: User) => {
-    if (usr.username === 'admin') {
-      alert('The primary administrator account role cannot be changed.');
-      return;
-    }
+  const handleToggleAdminRole = (usr: User) => {
+    if (usr.username === 'admin') return;
     const newRole = usr.isAdmin || usr.role === 'admin' ? 'user' : 'admin';
-    setActionLoading(`role-${usr.id}`);
-    try {
-      const res = await adminAPI.updateUserRole(usr.id, newRole);
-      const updatedIsAdmin = res.data.isAdmin ?? (newRole === 'admin');
-      const updatedRole = res.data.role || newRole;
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === usr.id ? { ...u, role: updatedRole, isAdmin: updatedIsAdmin } : u
-        )
-      );
-    } catch (err: any) {
-      console.error('Error toggling admin role:', err);
-      alert(err.response?.data?.error || 'Failed to update admin status.');
-    } finally {
-      setActionLoading(null);
-    }
+    const action = newRole === 'admin' ? 'Grant admin privileges to' : 'Revoke admin privileges from';
+    askConfirm({
+      title: newRole === 'admin' ? 'Grant Admin Access' : 'Revoke Admin Access',
+      message: `${action} "${usr.displayName || usr.username}"? This will ${newRole === 'admin' ? 'give them full administrative access to the system.' : 'remove their administrative access.'}`,
+      confirmLabel: newRole === 'admin' ? 'Grant Admin' : 'Revoke Admin',
+      variant: newRole === 'admin' ? 'warning' : 'danger',
+      onConfirm: async () => {
+        setActionLoading(`role-${usr.id}`);
+        try {
+          const res = await adminAPI.updateUserRole(usr.id, newRole);
+          const updatedIsAdmin = res.data.isAdmin ?? (newRole === 'admin');
+          const updatedRole = res.data.role || newRole;
+          setUsersList((prev) =>
+            prev.map((u) =>
+              u.id === usr.id ? { ...u, role: updatedRole, isAdmin: updatedIsAdmin } : u
+            )
+          );
+        } catch (err: any) {
+          console.error('Error toggling admin role:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
-  const handleDeleteRoom = async (id: number) => {
-    if (!window.confirm('Are you sure you want to permanently delete this chat room? All history and files inside will be wiped.')) {
-      return;
-    }
-    setActionLoading(`room-${id}`);
-    try {
-      await adminAPI.deleteRoom(id);
-      setRoomsList((prev) => prev.filter((r) => r.id !== id));
-      // Refetch stats to keep metrics accurate
-      const statsRes = await adminAPI.getStats();
-      setStats(statsRes.data);
-    } catch (err) {
-      console.error('Error deleting room:', err);
-      alert('Failed to delete room.');
-    } finally {
-      setActionLoading(null);
-    }
+  const handleDeleteRoom = (id: number) => {
+    const rm = roomsList.find((r) => r.id === id);
+    askConfirm({
+      title: 'Delete Chat Room',
+      message: `Permanently delete the room "${rm?.name || 'this room'}"? All message history and shared files inside will be wiped. This cannot be undone.`,
+      confirmLabel: 'Delete Room',
+      variant: 'danger',
+      onConfirm: async () => {
+        setActionLoading(`room-${id}`);
+        try {
+          await adminAPI.deleteRoom(id);
+          setRoomsList((prev) => prev.filter((r) => r.id !== id));
+          // Refetch stats to keep metrics accurate
+          const statsRes = await adminAPI.getStats();
+          setStats(statsRes.data);
+        } catch (err) {
+          console.error('Error deleting room:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
   const handleToggleExpandOrder = async (orderId: number) => {
@@ -570,24 +637,28 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleCancelOrder = async (orderId: number) => {
-    if (!window.confirm('Are you sure you want to cancel this order?')) {
-      return;
-    }
-    setActionLoading(`order-cancel-${orderId}`);
-    try {
-      await ordersAPI.cancelOrder(orderId);
-      setOrdersList((prev) => prev.filter((o) => o.id !== orderId));
-      if (expandedOrderId === orderId) {
-        setExpandedOrderId(null);
-        setExpandedOrderDetails(null);
-      }
-    } catch (err) {
-      console.error('Error cancelling order:', err);
-      alert('Failed to cancel order.');
-    } finally {
-      setActionLoading(null);
-    }
+  const handleCancelOrder = (orderId: number) => {
+    askConfirm({
+      title: 'Cancel Order',
+      message: 'Are you sure you want to cancel this order? This action cannot be undone.',
+      confirmLabel: 'Cancel Order',
+      variant: 'warning',
+      onConfirm: async () => {
+        setActionLoading(`order-cancel-${orderId}`);
+        try {
+          await ordersAPI.cancelOrder(orderId);
+          setOrdersList((prev) => prev.filter((o) => o.id !== orderId));
+          if (expandedOrderId === orderId) {
+            setExpandedOrderId(null);
+            setExpandedOrderDetails(null);
+          }
+        } catch (err) {
+          console.error('Error cancelling order:', err);
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
   // Helper to generate SVG path for charts
@@ -621,6 +692,8 @@ export const AdminDashboard: React.FC = () => {
   const maxUserCount = Math.max(...userPoints.map((p) => p.val), 5);
 
   return (
+    <>
+    <ConfirmDialog {...confirmState} />
     <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 custom-scrollbar bg-darkBg text-white select-none">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -870,9 +943,13 @@ export const AdminDashboard: React.FC = () => {
                       <tr key={usr.id} className="hover:bg-white/5 transition-colors">
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center font-bold text-accentTeal text-sm select-none uppercase">
-                              {usr.displayName.substring(0, 2)}
-                            </div>
+                            {usr.avatarUrl ? (
+                              <img src={usr.avatarUrl} alt="avatar" className="w-9 h-9 rounded-full object-cover" />
+                            ) : (
+                              <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center font-bold text-accentTeal text-sm select-none uppercase">
+                                {usr.displayName.substring(0, 2)}
+                              </div>
+                            )}
                             <div>
                               <h5 className="font-semibold">{usr.displayName}</h5>
                               <span className="text-xs text-gray-400">@{usr.username} · {usr.email}</span>
@@ -2159,6 +2236,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

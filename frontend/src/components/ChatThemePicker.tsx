@@ -36,8 +36,9 @@ const ChatThemePicker: React.FC<ChatThemePickerProps> = ({ onClose }) => {
       ref={panelRef}
       className="absolute top-[68px] right-3 z-50 w-80 rounded-2xl shadow-2xl border border-white/10 overflow-hidden"
       style={{
-        background: 'rgba(8, 8, 22, 0.97)',
+        background: 'var(--panel-bg)',
         backdropFilter: 'blur(24px)',
+        border: '1px solid var(--panel-border)',
         animation: 'themePickerSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
     >

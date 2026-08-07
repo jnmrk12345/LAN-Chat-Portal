@@ -9,6 +9,7 @@ export interface MessageNotification {
   type: MsgNotifType;
   senderName: string;
   senderInitials: string;
+  senderAvatarUrl?: string;
   roomName: string;
   preview: string;
   roomId?: number;
@@ -148,9 +149,14 @@ export const MessageNotifProvider: React.FC<{ children: React.ReactNode }> = ({ 
                       color: cfg.accent,
                       flexShrink: 0,
                       textTransform: 'uppercase',
+                      overflow: 'hidden',
                     }}
                   >
-                    {notif.senderInitials}
+                    {notif.senderAvatarUrl ? (
+                      <img src={notif.senderAvatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      notif.senderInitials
+                    )}
                   </div>
 
                   {/* Text */}

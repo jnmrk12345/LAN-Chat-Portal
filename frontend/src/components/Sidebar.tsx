@@ -4,10 +4,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { roomsAPI, usersAPI } from '../services/api';
 import { Room, User } from '../types';
-import { LogOut, Plus, Shield, Search, MessageSquare, Users, Sun, Moon, Terminal, Pencil } from 'lucide-react';
+import { LogOut, Plus, Search, MessageSquare, Users, Sun, Moon, Terminal, Pencil } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import ConnectionTerminal from './ConnectionTerminal';
 import ProfileModal from './ProfileModal';
+import ConfirmDialog, { useConfirm } from './ConfirmDialog';
 
 interface SidebarProps {
   closeMobileSidebar?: () => void;
@@ -16,12 +17,13 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { socket, onlineUsers, clientIP } = useSocket();
+  const { socket, onlineUsers, clientIP, updatedProfiles } = useSocket();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { confirmState, askConfirm } = useConfirm();
   const terminalBtnRef = useRef<HTMLButtonElement>(null);
   const terminalPopupRef = useRef<HTMLDivElement>(null);
 
@@ -120,9 +122,50 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
     };
   }, [socket]);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+  // Apply real-time profile updates to the local users list and room members
+  useEffect(() => {
+    const ids = Object.keys(updatedProfiles).map(Number);
+    if (ids.length === 0) return;
+
+    setUsers((prev) =>
+      prev.map((u) => {
+        const patch = updatedProfiles[u.id];
+        return patch ? { ...u, ...patch } : u;
+      })
+    );
+
+    setRooms((prev) =>
+      prev.map((room) => ({
+        ...room,
+        members: room.members?.map((m) => {
+          const patch = updatedProfiles[m.id];
+          return patch ? { ...m, ...patch } : m;
+        }) ?? room.members,
+        // Also update the last-message sender if they changed their name
+        lastMessage: room.lastMessage?.sender
+          ? {
+              ...room.lastMessage,
+              sender: updatedProfiles[room.lastMessage.sender.id]
+                ? { ...room.lastMessage.sender, ...updatedProfiles[room.lastMessage.sender.id] }
+                : room.lastMessage.sender,
+            }
+          : room.lastMessage,
+      }))
+    );
+  }, [updatedProfiles]);
+
+  const handleLogout = () => {
+    askConfirm({
+      title: 'Log Out',
+      message: 'Are you sure you want to log out of LanChat?',
+      confirmLabel: 'Log Out',
+      cancelLabel: 'Stay',
+      variant: 'warning',
+      onConfirm: async () => {
+        await logout();
+        navigate('/login');
+      },
+    });
   };
 
   const handleStartDM = async (otherUser: User) => {
@@ -162,7 +205,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
   );
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#080816]/75 backdrop-blur-xl border-r border-white/5 select-none relative">
+    <>
+      <ConfirmDialog {...confirmState} />
+      <div
+        className="w-full h-full flex flex-col backdrop-blur-xl border-r border-white/5 select-none relative"
+        style={{ background: 'var(--sidebar-bg)' }}
+      >
       {/* Profile Header */}
       <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
         <button
@@ -180,7 +228,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
                 </div>
               )}
             </div>
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-accentTeal border-2 border-[#080816] online-pulse" />
+            <span
+              className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-accentTeal lc-online-dot online-pulse"
+              style={{ borderWidth: '2px', borderStyle: 'solid', borderColor: 'var(--online-dot-border)' }}
+            />
           </div>
           <div className="max-w-[110px] overflow-hidden text-left">
             <h4 className="font-bold text-sm truncate leading-tight text-white/95 flex items-center gap-1">
@@ -199,15 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          {user?.isAdmin && (
-            <button
-              onClick={() => navigate('/admin')}
-              title="Admin Dashboard"
-              className="p-2 text-gray-400 hover:text-accentTeal hover:bg-white/[0.05] rounded-lg transition-all"
-            >
-              <Shield size={18} />
-            </button>
-          )}
+
           <button
             onClick={handleLogout}
             title="Log Out"
@@ -253,7 +296,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
             placeholder={activeTab === 'chats' ? 'Search conversations...' : 'Search users...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-white/[0.03] border border-white/5 rounded-xl focus:outline-none focus:border-accentTeal/40 focus:ring-1 focus:ring-accentTeal/20 transition-all text-white placeholder-gray-500 font-sans"
+            className="lc-sidebar-search w-full pl-9 pr-4 py-2 text-xs bg-white/[0.03] border border-white/5 rounded-xl focus:outline-none focus:border-accentTeal/40 focus:ring-1 focus:ring-accentTeal/20 transition-all text-white placeholder-gray-500 font-sans"
           />
         </div>
       </div>
@@ -304,16 +347,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
                   >
                     <div className="relative flex-shrink-0">
                       {isDM ? (
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyberPurple/25 to-cyberBlue/15 border border-cyberBlue/20 flex items-center justify-center font-extrabold text-sm text-cyberBlue uppercase shadow-sm">
-                          {displayName?.substring(0, 2)}
-                        </div>
+                        otherMember?.avatarUrl ? (
+                          <img src={otherMember.avatarUrl} alt="avatar" className="w-10 h-10 rounded-xl object-cover border border-cyberBlue/20 shadow-sm" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyberPurple/25 to-cyberBlue/15 border border-cyberBlue/20 flex items-center justify-center font-extrabold text-sm text-cyberBlue uppercase shadow-sm">
+                            {displayName?.substring(0, 2)}
+                          </div>
+                        )
                       ) : (
                         <div className="w-10 h-10 rounded-xl bg-accentTeal/[0.08] border border-accentTeal/20 flex items-center justify-center text-accentTeal shadow-sm">
                           <Users size={16} />
                         </div>
                       )}
                       {isOnline && (
-                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accentTeal border-2 border-[#080816] online-pulse" />
+                        <span
+                          className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accentTeal lc-online-dot online-pulse"
+                          style={{ borderWidth: '2px', borderStyle: 'solid', borderColor: 'var(--online-dot-border)' }}
+                        />
                       )}
                     </div>
 
@@ -367,11 +417,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
                   className="flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer bg-transparent border border-transparent hover:bg-slate-100 dark:hover:bg-white/[0.03] hover:border-slate-200 dark:hover:border-white/5 hover:translate-x-0.5 transition-all"
                 >
                   <div className="relative">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyberPurple/20 to-cyberBlue/10 border border-cyberPurple/25 flex items-center justify-center font-bold text-sm text-cyberBlue uppercase shadow-sm">
-                      {u.displayName.substring(0, 2)}
-                    </div>
+                    {u.avatarUrl ? (
+                      <img src={u.avatarUrl} alt="avatar" className="w-10 h-10 rounded-xl object-cover border border-cyberPurple/25 shadow-sm" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyberPurple/20 to-cyberBlue/10 border border-cyberPurple/25 flex items-center justify-center font-bold text-sm text-cyberBlue uppercase shadow-sm">
+                        {u.displayName.substring(0, 2)}
+                      </div>
+                    )}
                     {isOnline && (
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accentTeal border-2 border-[#080816] online-pulse" />
+                      <span
+                        className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accentTeal lc-online-dot online-pulse"
+                        style={{ borderWidth: '2px', borderStyle: 'solid', borderColor: 'var(--online-dot-border)' }}
+                      />
                     )}
                   </div>
                   <div>
@@ -442,10 +499,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
             ref={terminalPopupRef}
             className="absolute bottom-full left-0 right-0 z-50 rounded-t-2xl overflow-hidden"
             style={{
-              background: 'rgba(4,4,18,0.97)',
-              border: '1px solid rgba(0,245,200,0.18)',
+              background: 'var(--terminal-bg)',
+              border: '1px solid var(--terminal-border)',
               borderBottom: 'none',
-              boxShadow: '0 -8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,245,200,0.06)',
+              boxShadow: '0 -8px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,245,200,0.06)',
             }}
           >
             <ConnectionTerminal />
@@ -456,6 +513,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ closeMobileSidebar }) => {
       {/* Profile Modal */}
       <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </div>
+    </>
   );
 };
 

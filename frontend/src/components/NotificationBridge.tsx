@@ -49,6 +49,7 @@ export const NotificationBridge: React.FC = () => {
         type: 'message',
         senderName,
         senderInitials: initials(senderName),
+        senderAvatarUrl: msg.sender?.avatarUrl,
         roomName: roomLabel,
         preview: preview.length > 72 ? preview.slice(0, 72) + '…' : preview,
         roomId: msg.roomId,
@@ -56,7 +57,7 @@ export const NotificationBridge: React.FC = () => {
     };
 
     const handleIncomingCall = (data: {
-      caller: { displayName?: string; username?: string };
+      caller: { displayName?: string; username?: string; avatarUrl?: string };
       callType: 'audio' | 'video';
       roomName: string;
       roomId: number;
@@ -66,6 +67,7 @@ export const NotificationBridge: React.FC = () => {
         type: data.callType === 'video' ? 'video' : 'call',
         senderName: callerName,
         senderInitials: initials(callerName),
+        senderAvatarUrl: data.caller?.avatarUrl,
         roomName: data.roomName,
         preview: data.callType === 'video' ? 'Starting a video call…' : 'Starting a voice call…',
         roomId: data.roomId,

@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import dns from 'dns';
+import bcrypt from 'bcrypt';
 import { userIPs } from '../socket';
 
 const router = Router();
@@ -311,6 +312,125 @@ router.patch('/users/:id/toggle-admin', authenticateJWT, adminOnly, async (req: 
     res.status(200).json({ message: `User ${newIsAdmin ? 'promoted to' : 'removed from'} admin`, isAdmin: newIsAdmin, role: newRole });
   } catch (error) {
     console.error('Error toggling admin status:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// PUT /api/admin/users/:id (update user details by admin, including resetting password)
+router.put('/users/:id', authenticateJWT, adminOnly, async (req: AuthenticatedRequest, res: Response) => {
+  const targetUserId = parseInt(req.params.id, 10);
+  const { displayName, username, email, password } = req.body;
+
+  if (!displayName && !username && !email && !password) {
+    return res.status(400).json({ error: 'At least one field is required to update' });
+  }
+
+  // Validate displayName
+  if (displayName !== undefined && displayName.trim().length === 0) {
+    return res.status(400).json({ error: 'Display name cannot be empty' });
+  }
+
+  // Validate username
+  if (username !== undefined) {
+    if (username.trim().length < 3) {
+      return res.status(400).json({ error: 'Username must be at least 3 characters' });
+    }
+    if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) {
+      return res.status(400).json({ error: 'Username can only contain letters, numbers, and underscores' });
+    }
+  }
+
+  // Validate email
+  if (email !== undefined) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: 'Invalid email address' });
+    }
+  }
+
+  // Validate password
+  if (password !== undefined && password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
+
+  try {
+    const checkUser = await pool.query('SELECT username, is_admin FROM users WHERE id = $1', [targetUserId]);
+    if (checkUser.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Check username uniqueness
+    if (username) {
+      const existingUsername = await pool.query(
+        'SELECT id FROM users WHERE username = $1 AND id != $2',
+        [username.trim().toLowerCase(), targetUserId]
+      );
+      if (existingUsername.rows.length > 0) {
+        return res.status(409).json({ error: 'Username is already taken' });
+      }
+    }
+
+    // Check email uniqueness
+    if (email) {
+      const existingEmail = await pool.query(
+        'SELECT id FROM users WHERE email = $1 AND id != $2',
+        [email.trim().toLowerCase(), targetUserId]
+      );
+      if (existingEmail.rows.length > 0) {
+        return res.status(409).json({ error: 'Email is already in use' });
+      }
+    }
+
+    // Build dynamic UPDATE query
+    const fields: string[] = [];
+    const values: any[] = [];
+    let idx = 1;
+
+    if (displayName !== undefined) {
+      fields.push(`display_name = $${idx++}`);
+      values.push(displayName.trim());
+    }
+    if (username !== undefined) {
+      fields.push(`username = $${idx++}`);
+      values.push(username.trim().toLowerCase());
+    }
+    if (email !== undefined) {
+      fields.push(`email = $${idx++}`);
+      values.push(email.trim().toLowerCase());
+    }
+    if (password !== undefined) {
+      const hash = await bcrypt.hash(password, 12);
+      fields.push(`password_hash = $${idx++}`);
+      values.push(hash);
+    }
+
+    values.push(targetUserId);
+
+    const result = await pool.query(
+      `UPDATE users
+       SET ${fields.join(', ')}
+       WHERE id = $${idx}
+       RETURNING id, username, email, display_name as "displayName", avatar_url as "avatarUrl", status, is_admin as "isAdmin", role`,
+      values
+    );
+
+    // Broadcast the update so other clients receive it in real-time
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('user-profile-updated', {
+        id: result.rows[0].id,
+        username: result.rows[0].username,
+        displayName: result.rows[0].displayName,
+        avatarUrl: result.rows[0].avatarUrl,
+        email: result.rows[0].email,
+        isAdmin: result.rows[0].isAdmin,
+        role: result.rows[0].role,
+      });
+    }
+
+    res.status(200).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error updating user details by admin:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

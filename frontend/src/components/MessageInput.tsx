@@ -182,7 +182,11 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
       {displayMentions && (
         <div
           ref={mentionMenuRef}
-          className="absolute bottom-16 left-12 w-64 max-h-48 overflow-y-auto bg-[#0a0a1f]/95 backdrop-blur-xl border border-white/5 rounded-2xl shadow-neon-teal p-2 z-30 custom-scrollbar flex flex-col gap-1"
+          className="lc-mention-dropdown absolute bottom-16 left-12 w-64 max-h-48 overflow-y-auto backdrop-blur-xl rounded-2xl shadow-neon-teal p-2 z-30 custom-scrollbar flex flex-col gap-1"
+          style={{
+            background: 'var(--panel-bg)',
+            border: '1px solid var(--panel-border)',
+          }}
         >
           {filteredMembers.map((member, idx) => (
             <button
@@ -195,9 +199,13 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
                   : 'text-gray-400 hover:bg-white/[0.04] hover:text-white border border-transparent'
               }`}
             >
-              <div className="w-6 h-6 rounded-full bg-accentTeal/10 flex items-center justify-center font-bold text-[10px] text-accentTeal uppercase flex-shrink-0">
-                {member.displayName.substring(0, 2)}
-              </div>
+              {member.avatarUrl ? (
+                <img src={member.avatarUrl} alt="avatar" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
+              ) : (
+                <div className="w-6 h-6 rounded-full bg-accentTeal/10 flex items-center justify-center font-bold text-[10px] text-accentTeal uppercase flex-shrink-0">
+                  {member.displayName.substring(0, 2)}
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold truncate leading-tight">{member.displayName}</p>
                 <p className="text-[10px] text-gray-500 truncate mt-0.5">@{member.username}</p>
@@ -215,7 +223,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
         type="button"
         onClick={onOpenUpload}
         title="Share files"
-        className={`p-3 rounded-xl transition-all flex-shrink-0 ${
+        className={`lc-msg-input-btn p-3 rounded-xl transition-all flex-shrink-0 ${
           bubbleTheme.id === 'terminal-classic'
             ? 'bg-transparent border border-emerald-500/20 text-emerald-600 hover:text-emerald-400 hover:border-emerald-500/50'
             : 'bg-white/[0.02] border border-white/5 text-gray-400 hover:text-accentTeal hover:border-accentTeal/30'
@@ -230,7 +238,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
           type="button"
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
           title="Insert emoji"
-          className={`p-3 rounded-xl transition-all flex-shrink-0 ${
+          className={`lc-msg-input-btn p-3 rounded-xl transition-all flex-shrink-0 ${
             bubbleTheme.id === 'terminal-classic'
               ? showEmojiPicker ? 'text-emerald-400 border border-emerald-500/50 bg-emerald-950/20' : 'bg-transparent border border-emerald-500/20 text-emerald-600 hover:text-emerald-400 hover:border-emerald-500/50'
               : showEmojiPicker ? 'text-accentTeal border border-accentTeal/30 bg-white/[0.02]' : 'bg-white/[0.02] border border-white/5 text-gray-400 hover:text-accentTeal'
@@ -241,11 +249,18 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
  
         {/* Custom Emoji Picker Popover */}
         {showEmojiPicker && (
-          <div className={`absolute bottom-16 left-0 w-64 h-48 backdrop-blur-xl border rounded-2xl p-3 overflow-y-auto custom-scrollbar grid grid-cols-6 gap-2 z-30 ${
-            bubbleTheme.id === 'terminal-classic'
-              ? 'bg-[#030309]/95 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.15)]'
-              : 'bg-[#0a0a1f]/95 border-white/5 shadow-neon-teal'
-          }`}>
+          <div
+            className={`lc-emoji-picker absolute bottom-16 left-0 w-64 h-48 backdrop-blur-xl border rounded-2xl p-3 overflow-y-auto custom-scrollbar grid grid-cols-6 gap-2 z-30 ${
+              bubbleTheme.id === 'terminal-classic'
+                ? 'bg-[#030309]/95 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.15)]'
+                : ''
+            }`}
+            style={bubbleTheme.id !== 'terminal-classic' ? {
+              background: 'var(--panel-bg)',
+              border: '1px solid var(--panel-border)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+            } : undefined}
+          >
             {EMOJIS.map((emoji) => (
               <button
                 key={emoji}
@@ -279,11 +294,18 @@ export const MessageInput: React.FC<MessageInputProps> = ({ roomId, onOpenUpload
         value={content}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
-        className={`flex-1 px-4 py-3 text-xs focus:outline-none transition-all text-white ${
+        className={`lc-msg-input flex-1 px-4 py-3 text-xs focus:outline-none transition-all ${
           bubbleTheme.id === 'terminal-classic'
             ? 'bg-transparent border border-emerald-500/20 focus:border-emerald-500/60 font-mono placeholder-emerald-800 text-emerald-400 rounded-lg'
-            : 'bg-white/[0.02] border border-white/5 rounded-xl focus:border-accentTeal/40 focus:ring-1 focus:ring-accentTeal/10 placeholder-gray-600'
+            : 'rounded-xl focus:ring-1 focus:ring-accentTeal/10'
         }`}
+        style={bubbleTheme.id !== 'terminal-classic' ? {
+          backgroundColor: 'var(--input-bg)',
+          borderColor: 'var(--input-border)',
+          borderWidth: '1px',
+          borderStyle: 'solid',
+          color: 'var(--input-text)',
+        } : undefined}
       />
  
       {/* Send Button */}
